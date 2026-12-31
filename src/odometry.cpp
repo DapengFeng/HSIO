@@ -38,6 +38,7 @@ std::optional<Policy> parsePolicy(std::string_view name) {
   if (name == "f2") return Policy::ForceReference;
   if (name == "t2") return Policy::BoundedTilt;
   if (name == "t3") return Policy::RecoverTilt;
+  if (name == "v1") return Policy::VelocityHistory;
   return {};
 }
 
@@ -70,6 +71,8 @@ Event Odometry::push(const Sample& sample) {
     start_ = sample.time;
     samples_ = 0;
     mean_force_.setZero();
+    recent_.setZero();
+    persistent_.setZero();
     force_scatter_ = 0;
   }
   ++samples_;
@@ -101,6 +104,20 @@ Event Odometry::push(const Sample& sample) {
   return event;
 }
 
+void Odometry::attenuate(double gain, const Vector& dv) {
+  // Persistent, collinear velocity can be the accumulated result of a
+  // force-reference error. This also discounts genuine long coasts.
+  auto& u = state_.unconstrained;
+  u += dv;
+  recent_ += gain * (u - recent_);
+  persistent_ += gain * (recent_ - persistent_);
+  const double ratio =
+      std::max(0., u.dot(persistent_)) / std::max(1e-18, u.squaredNorm());
+  const double scaled = ratio / 0.2;
+  state_.velocity_gain = 1. / (1. + scaled * scaled);
+  state_.velocity = state_.velocity_gain * u;
+}
+
 void Odometry::propagate(const Sample& sample) {
   const double dt = static_cast<double>(sample.time - previous_.time) / kSecond;
   const Vector angle = 0.5 * dt * (previous_.gyro + sample.gyro);
@@ -111,8 +128,9 @@ void Odometry::propagate(const Sample& sample) {
   Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
-  if (policy_ == Policy::BoundedTilt || policy_ == Policy::RecoverTilt) {
-    const double limit = policy_ == Policy::RecoverTilt ? 2. : 1.;
+  if (policy_ == Policy::BoundedTilt || policy_ == Policy::RecoverTilt ||
+      policy_ == Policy::VelocityHistory) {
+    const double limit = policy_ == Policy::BoundedTilt ? 1. : 2.;
     const auto step = tiltStep(pose.orientation * sample.force, mid * angle, dt,
                                limit, &state_);
     pose.orientation = (step * step * pose.orientation).normalized();
@@ -127,15 +145,24 @@ void Odometry::propagate(const Sample& sample) {
     const double gain = -std::expm1(-dt / kSeconds);
     const Vector residual = force - state_.force_reference;
     const Vector dv = (kSeconds * gain) * residual;
+    state_.force_reference += gain * residual;
+    if (policy_ == Policy::VelocityHistory) {
+      const Vector before = state_.velocity;
+      attenuate(gain, dv);
+      pose.position += (0.5 * dt) * (before + state_.velocity);
+      state_.correction = state_.velocity - before - dt * acceleration;
+      return;
+    }
     pose.position +=
         dt * state_.velocity + (kSeconds * (dt - kSeconds * gain)) * residual;
     state_.velocity += dv;
-    state_.force_reference += gain * residual;
+    state_.unconstrained = state_.velocity;
     state_.correction = dv - dt * acceleration;
     return;
   }
   pose.position += dt * (state_.velocity + 0.5 * dt * acceleration);
   state_.velocity += dt * acceleration;
+  state_.unconstrained = state_.velocity;
 }
 
 }  // namespace hsio

@@ -27,12 +27,21 @@ struct Pose {
   Rotation orientation = Rotation::Identity();  // sensor to local odom
 };
 
-enum class Policy { Hold, Strapdown, ForceReference, BoundedTilt, RecoverTilt };
+enum class Policy {
+  Hold,
+  Strapdown,
+  ForceReference,
+  BoundedTilt,
+  RecoverTilt,
+  VelocityHistory
+};
 std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 
 struct State {
   Pose pose;
+  Vector unconstrained = Vector::Zero();  // velocity before attenuation
+  double velocity_gain = 1.;
   Vector velocity = Vector::Zero();         // odom axes
   Vector force_reference = Vector::Zero();  // slow component in odom, m/s^2
   Vector correction = Vector::Zero();  // delta-v relative to propagation, m/s
@@ -54,12 +63,14 @@ class Odometry {
 
  private:
   void propagate(const Sample& sample);
+  void attenuate(double gain, const Vector& dv);
   Policy policy_;
   State state_;
   Sample previous_;
   Time start_ = 0;
   std::uint64_t samples_ = 0;
   Vector mean_force_ = Vector::Zero();
+  Vector recent_ = Vector::Zero(), persistent_ = Vector::Zero();
   double force_scatter_ = 0.0;
 };
 

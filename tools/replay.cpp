@@ -70,7 +70,8 @@ std::string replay(
     diagnostics.emplace(output(prefix + ".trace.csv"));
     *diagnostics << "row,time_ns,segment,vx,vy,vz,ref_x,ref_y,ref_z,"
                     "dv_x,dv_y,dv_z,uncertain_start,"
-                    "tilt_requested_rad,tilt_applied_rad\n";
+                    "tilt_requested_rad,tilt_applied_rad,"
+                    "unfiltered_vx,unfiltered_vy,unfiltered_vz,velocity_gain\n";
   }
 
   std::vector<Span> spans;
@@ -130,7 +131,9 @@ std::string replay(
            {&s.velocity, &s.force_reference, &s.correction})
         for (int j = 0; j < 3; ++j) *diagnostics << ',' << (*vector)[j];
       *diagnostics << ',' << s.uncertain_start << ',' << s.tilt_requested << ','
-                   << s.tilt_applied << '\n';
+                   << s.tilt_applied;
+      for (int j = 0; j < 3; ++j) *diagnostics << ',' << s.unconstrained[j];
+      *diagnostics << ',' << s.velocity_gain << '\n';
     }
     // Only the evaluator's display grid is interpolated. The state above is
     // strictly causal and never receives this value.
@@ -225,11 +228,11 @@ int main(int argc, char** argv) {
   try {
     hsio::io::run(hsio::io::Args(argc, argv));
   } catch (const std::exception& e) {
-    std::cerr
-        << "replay: " << e.what() << '\n'
-        << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3] [--jobs N] "
-           "[--root DIR] [--split train] [--source NAME] "
-           "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
+    std::cerr << "replay: " << e.what() << '\n'
+              << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3|v1] "
+                 "[--jobs N] "
+                 "[--root DIR] [--split train] [--source NAME] "
+                 "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
     return 1;
   }
 }

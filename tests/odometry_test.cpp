@@ -202,6 +202,25 @@ void disturbedStart(Policy policy) {
   }
 }
 
+void verticalTransient(Policy policy) {
+  Odometry startup(policy), lift(policy);
+  for (int i = 0; i <= 24000; ++i) {
+    auto a = still(i * kStep);
+    auto b = a;
+    if (i <= 200) a.force.z() += 0.5;
+    if (i > 200 && i <= 400) b.force.z() += 2.;
+    startup.push(a);
+    lift.push(b);
+    const double v = lift.state().velocity.z();
+    check(v > -1e-10, "reversed vertical motion");
+    if (i == 400) check(v > 1.6, "lost lift response");
+    if (i == 800) check(v > 1.5, "damped vertical coast");
+  }
+  check(startup.state().velocity.norm() < 0.25 &&
+            startup.state().pose.position.norm() < 100.,
+        "initial force error persisted");
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -243,8 +262,8 @@ int main() {
   try {
     initialization();
     motion();
-    for (auto policy :
-         {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt}) {
+    for (auto policy : {Policy::ForceReference, Policy::BoundedTilt,
+                        Policy::RecoverTilt, Policy::VelocityHistory}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
@@ -254,6 +273,10 @@ int main() {
     tiltResponse(Policy::RecoverTilt);
     acceleratingTurn(Policy::RecoverTilt);
     disturbedStart(Policy::RecoverTilt);
+    tiltResponse(Policy::VelocityHistory);
+    acceleratingTurn(Policy::VelocityHistory);
+    disturbedStart(Policy::VelocityHistory);
+    verticalTransient(Policy::VelocityHistory);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
