@@ -4,6 +4,9 @@
 # C++
 build/
 install/
+.pixi/
+log/
+runs/
 
 # Python
 __pycache__/

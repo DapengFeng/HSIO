@@ -26,7 +26,19 @@ repos:
     types_or: [c, c++, cuda]
     args: [-i, --sort-includes, ]
   - id: cppcheck
-    args: [--inline-suppr]
+    # Analyze headers through their translation units with the project includes.
+    files: '\.(c|cc|cpp|cxx)$'
+    args:
+      - --inline-suppr
+      - --std=c++17
+      - --check-level=exhaustive
+      - -Iinclude
+      - -I.
+      # Preserve the wrapper's defaults when adding a suppression.
+      - --suppress=unmatchedSuppression
+      - --suppress=missingIncludeSystem
+      - --suppress=unusedFunction
+      - --suppress=checkersReport
   - id: cpplint
 # Gersemi publishes its hook manifest in this dedicated integration repository.
 - repo: https://github.com/BlankSpruce/gersemi-pre-commit
