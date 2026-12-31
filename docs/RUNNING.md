@@ -8,12 +8,13 @@ pixi install --locked -e core
 pixi run --locked -e core test
 run=$(mktemp -d)
 echo "$run"
-for policy in b0 b1
+for policy in b0 b1 c3
 do
   pixi run --locked -e core replay --policy "$policy" --jobs 6 --out "$run/$policy/predict"
   pixi run --locked -e core score --replay "$run/$policy/predict" --out "$run/$policy/metrics"
 done
 pixi run --locked -e core compare --baseline "$run/b0/metrics" --candidate "$run/b1/metrics" --out "$run/comparison"
+pixi run --locked -e core compare --baseline "$run/b0/metrics" --candidate "$run/c3/metrics" --out "$run/c3-vs-hold"
 ```
 
 - `replay` 只读取 `train/*/imu/*.txt`。通过 `--source EuRoC --sequence MH_01_easy` 缩小到一个样例。加 `--native yes` 另存每个有效采样时刻的 `.native.tum`。默认的 `.tum` 是用于离线打分的一秒网格。时间为秒，位姿顺序为 `x y z qx qy qz qw`。事件和分段分别保存在 `.events.csv` 和 `.spans`。
@@ -23,7 +24,7 @@ pixi run --locked -e core compare --baseline "$run/b0/metrics" --candidate "$run
 
 ## 保留的传播对照
 
-在同一脚本中增加 `f2` 可运行 HL-0004 的慢变量策略。省略策略时仍使用原始 B1。基线与候选请分别写到新目录。加 `--trace yes` 在每个原生有效时刻保存诊断，长轨迹可能占用大量空间。前三个速度列是局部系速度（m/s），ref 为局部系慢变力（m/s²），dv 为相对本步纯传播的速度修正（m/s）。分段和不确定起步也保留在文件中。默认只导出基础事件。
+在同一脚本中增加 `f2` 可运行 HL-0004 的慢变量策略。自 [HL-0017](hl/HL-0017.md) 起，省略 `--policy` 时，回放和两套 ROS 使用相同的 `c3`。复现旧回放请显式指定 `--policy b1`，旧节点用 `v1`。基线与候选请分别写到新目录。加 `--trace yes` 在每个原生有效时刻保存诊断，长轨迹可能占用大量空间。前三个速度列是局部系速度（m/s），ref 为局部系慢变力（m/s²），dv 为相对本步纯传播的速度修正（m/s）。分段和不确定起步也保留在文件中。默认只导出基础事件。
 
 `f2` 以首秒均值估计惯性系慢变力，再用 10 s 指数均值跟踪。速度对其残差积分，真实的长时加速也可能被吸收。它对短加速有可验证响应，但没有匀速、静止或航向的直接观测。三秒试验 `f1` 只在旧提交 `c1be5a2` 可复现。
 

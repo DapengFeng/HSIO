@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0017 · 统一回放和 ROS 默认策略
+
+- [记录](docs/hl/HL-0017.md) · [进度 #47](https://github.com/DapengFeng/HSIO/issues/47)。修复 [#46](https://github.com/DapengFeng/HSIO/issues/46) 的默认入口和诊断，合并重复策略表。两套 ROS 各通过 254374 个位姿核对，c3 的 125087 个窗口及汇总完全一致。静态检查 [#28](https://github.com/DapengFeng/HSIO/issues/28) 和回环 [#29](https://github.com/DapengFeng/HSIO/issues/29) 通过，保留 [#44](https://github.com/DapengFeng/HSIO/issues/44) 的风险。
+
 ## 2026-12-31 · HL-0016 · 保留有局部重力参照的转弯速度
 
 - [记录](docs/hl/HL-0016.md) · [进度 #45](https://github.com/DapengFeng/HSIO/issues/45)。c3 通过 [#44](https://github.com/DapengFeng/HSIO/issues/44) 的定向修复，M 32.279 → 23.800 m，仍只有 4/11 来源改善。处理 [#39](https://github.com/DapengFeng/HSIO/issues/39)、[#41](https://github.com/DapengFeng/HSIO/issues/41)、[#42](https://github.com/DapengFeng/HSIO/issues/42) 的反例，另有 [#6](https://github.com/DapengFeng/HSIO/issues/6)、[#7](https://github.com/DapengFeng/HSIO/issues/7)、[#30](https://github.com/DapengFeng/HSIO/issues/30)、[#33](https://github.com/DapengFeng/HSIO/issues/33) 风险。

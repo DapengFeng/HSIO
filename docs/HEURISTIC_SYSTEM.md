@@ -63,4 +63,4 @@
 
 两套 ROS 适配器只转换消息、标定、时钟和诊断。使用消息采样戳并忽略外部 orientation 字段。位姿以 `header.frame_id`（默认 `odom`）表达，速度以 `child_frame_id` 表达。默认报告 IMU 测量点，若输出 `base_link`，必须应用已知安装旋转和平移，处理参考点变化引起的速度项及协方差变换。TF 发布可关，避免同一子坐标系有多个父节点。语义见 [ROS 1 Odometry](https://github.com/ros/common_msgs/blob/noetic-devel/nav_msgs/msg/Odometry.msg)、[ROS 2 Odometry](https://github.com/ros2/common_interfaces/blob/jazzy/nav_msgs/msg/Odometry.msg) 和 [REP 105](https://github.com/ros-infrastructure/rep/blob/master/rep-0105.rst)。
 
-后续用 [RoboStack 的 Pixi 多环境方案](https://robostack.github.io/GettingStarted.html) 和 [Pixi 锁定执行](https://pixi.prefix.dev/latest/reference/cli/pixi/run/) 实现。计划用 `pixi run --locked -e <环境> <任务>` 分别构建、测试和回放。三路输入同一采样流，逐帧对照时间、连续段、模式、触发事件、位姿和速度。离散量严格一致，浮点量预登记容差，姿态用旋转距离比较。用独立传输测试覆盖队列丢包、时间回退、重启和重复 TF。未实际构建、启动并回放的 ROS 版本只能标为待验证。
+工程实现采用 [RoboStack 的 Pixi 多环境方案](https://robostack.github.io/GettingStarted.html) 和 [Pixi 锁定执行](https://pixi.prefix.dev/latest/reference/cli/pixi/run/)。使用 `pixi run --locked -e <环境> <任务>` 分别构建、测试和回放。三路输入同一采样流，逐帧对照时间、连续段、模式、触发事件、位姿和速度。离散量严格一致，浮点量预登记容差，姿态用旋转距离比较。实测范围见 [ROS 运行指南](ROS.md)。本机传输覆盖跳帧、时间回退和服务重置。节点不发布 TF。实车、饱和丢包和硬件重启待验证。
