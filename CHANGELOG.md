@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0024 · 共同坐标系平滑改善转动偏置估计
+
+- [记录](docs/hl/HL-0024.md) · [进度 #60](https://github.com/DapengFeng/HSIO/issues/60)。g2 相对 d2，10 s 平移 23.583→21.497 m，旋转 12.153→10.184°。通过 [#59](https://github.com/DapengFeng/HSIO/issues/59) 的同步台架和 [#55](https://github.com/DapengFeng/HSIO/issues/55) 双来源目标。[#18](https://github.com/DapengFeng/HSIO/issues/18) 局部角度、[#57](https://github.com/DapengFeng/HSIO/issues/57) 早期位移和 [#6](https://github.com/DapengFeng/HSIO/issues/6) 仍有风险。
+
 ## 2026-12-31 · HL-0023 · 振动下倾角恢复，动态偏置误判造成旋转退化
 
 - [记录](docs/hl/HL-0023.md) · [进度 #58](https://github.com/DapengFeng/HSIO/issues/58)。g1 改善 [#55](https://github.com/DapengFeng/HSIO/issues/55) 的 EuRoC 和 [#57](https://github.com/DapengFeng/HSIO/issues/57) 振动反例，但 [#59](https://github.com/DapengFeng/HSIO/issues/59) 四个来源平移超限，[#18](https://github.com/DapengFeng/HSIO/issues/18) 宏平均旋转退化 6.85%。保留 d2，另见 [#6](https://github.com/DapengFeng/HSIO/issues/6)。
