@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0030 · 拒绝只用活跃时间区分起步和往返
+
+- [记录](docs/hl/HL-0030.md) · [进度 #72](https://github.com/DapengFeng/HSIO/issues/72)。拒绝 [r2](https://github.com/DapengFeng/HSIO/issues/71)。起步已恢复，往返通过。M 21.492→21.427 m，Hilti 与 UZH_FPV 仍超限。
+
 ## 2026-12-31 · HL-0029 · 大转动时的短行程改善伴随长行程损失
 
 - [记录](docs/hl/HL-0029.md) · [进度 #70](https://github.com/DapengFeng/HSIO/issues/70)。拒绝 [r1](https://github.com/DapengFeng/HSIO/issues/71)，M 21.492→21.268 m。27 组改善，[半米往返](https://github.com/DapengFeng/HSIO/issues/69) 闭合 RMS 降至 0.042 m 内，但 Hilti 和 UZH_FPV 退化。
