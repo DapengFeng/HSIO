@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0033 · 低平均比力下用多轴转动恢复速度
+
+- [记录](docs/hl/HL-0033.md) · [进度 #77](https://github.com/DapengFeng/HSIO/issues/77)。按道路专项保留 c5，多轴合成 4 例通过。FordAV −26.3%，M 19.300 m，其他 10 个来源不变。新增方向锁定风险 [#78](https://github.com/DapengFeng/HSIO/issues/78)。
+
 ## 2026-12-31 · HL-0032 · 缓弯的横向信号量未改善实际道路表现
 
 - [记录](docs/hl/HL-0032.md) · [进度 #75](https://github.com/DapengFeng/HSIO/issues/75)。拒绝 c4。合成缓弯恢复 ±25 m/s，训练 M 21.467 m，实际道路收益低于目标，FordAV 新增 24.2 s 持续负向速度风险。
