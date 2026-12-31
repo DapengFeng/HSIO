@@ -20,7 +20,9 @@ Rotation tiltStep(const Vector& observed,
   const double norm = observed.norm();
   const double mismatch = std::abs(norm - state->force_reference.norm());
   const double agreement = std::max(0., 1. - mismatch / (0.01 * kGravity));
-  const double trust = agreement * std::max(0., 1. - std::abs(norm - kGravity));
+  state->tilt_recovery = std::max(0., state->tilt_recovery - agreement);
+  const double trust = (agreement + state->tilt_recovery) *
+                       std::max(0., 1. - std::abs(norm - kGravity));
   const Vector axis = observed.cross(Vector::UnitZ());
   const double length = axis.norm();
   state->tilt_requested = 0.;
@@ -101,9 +103,11 @@ Event Odometry::push(const Sample& sample) {
       if (policy_ != Policy::Hold && policy_ != Policy::Strapdown) {
         state_.force_reference = state_.pose.orientation * mean_force_;
         fast_force_ = state_.force_reference;
+        force_scatter_ /= samples_;
         if (policy_ == Policy::ImpulseMemory ||
-            policy_ == Policy::CoordinatedTurn)
-          impulse_.start(fast_force_, force_scatter_ / samples_ <= 0.25);
+            policy_ == Policy::CoordinatedTurn ||
+            policy_ == Policy::QuietGravity)
+          impulse_.start(fast_force_, force_scatter_ <= 0.25);
       }
       state_.ready = true;
       event = Event::Ready;
@@ -161,6 +165,21 @@ void Odometry::blend(double dt,
   state_.velocity += state_.short_weight * (velocity - state_.velocity);
 }
 
+void Odometry::trackGravity(const Vector& force, double dt) {
+  // After warmup mean_force_ and force_scatter_ track body-frame moments.
+  // A shortened odom-frame vector may mix directions even at constant |f|.
+  const double gain = -std::expm1(-dt / 0.5);
+  const Vector delta = force - mean_force_;
+  mean_force_ += gain * delta;
+  force_scatter_ = (1. - gain) * (force_scatter_ + gain * delta.squaredNorm());
+  constexpr double noise = 0.01 * kGravity;
+  state_.tilt_recovery = 0.;
+  if (state_.force_reference.norm() >= kGravity - noise) return;
+  const double error = force.norm() - kGravity;
+  state_.tilt_recovery =
+      std::max(0., 1. - (force_scatter_ + error * error) / (noise * noise));
+}
+
 void Odometry::propagate(const Sample& sample) {
   const double dt = static_cast<double>(sample.time - previous_.time) / kSecond;
   const Vector angle = 0.5 * dt * (previous_.gyro + sample.gyro);
@@ -171,13 +190,15 @@ void Odometry::propagate(const Sample& sample) {
   Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
-  const bool turn = policy_ == Policy::CoordinatedTurn;
+  const bool quiet = policy_ == Policy::QuietGravity;
+  const bool turn = quiet || policy_ == Policy::CoordinatedTurn;
   const bool impulse = turn || policy_ == Policy::ImpulseMemory;
   const bool mix = impulse || policy_ == Policy::DirectionalMemory;
   const bool history = mix || policy_ == Policy::VelocityHistory;
   if (policy_ == Policy::BoundedTilt || policy_ == Policy::RecoverTilt ||
       history) {
     const double limit = policy_ == Policy::BoundedTilt ? 1. : 2.;
+    if (quiet) trackGravity(sample.force, dt);
     const auto step = tiltStep(pose.orientation * sample.force, mid * angle, dt,
                                limit, &state_);
     pose.orientation = (step * step * pose.orientation).normalized();
