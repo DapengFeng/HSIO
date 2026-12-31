@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0020 · 模长衰减解决再加速，Hilti 退化
+
+- [记录](docs/hl/HL-0020.md) · [进度 #52](https://github.com/DapengFeng/HSIO/issues/52)。闭合静置高偏置末速降至 0.015 m/s，10/11 来源改善，但 [#53](https://github.com/DapengFeng/HSIO/issues/53) 退化 23.5%，拒绝。对照见 [#51](https://github.com/DapengFeng/HSIO/issues/51)、[#33](https://github.com/DapengFeng/HSIO/issues/33)、[#30](https://github.com/DapengFeng/HSIO/issues/30)、[#6](https://github.com/DapengFeng/HSIO/issues/6)。
+
 ## 2026-12-31 · HL-0019 · 连续证据恢复倾角，静置后却再次产生速度
 
 - [记录](docs/hl/HL-0019.md) · [进度 #50](https://github.com/DapengFeng/HSIO/issues/50)。q2 修复 [#49](https://github.com/DapengFeng/HSIO/issues/49) 和 [#30](https://github.com/DapengFeng/HSIO/issues/30) 中的倾角反例，仍违反 [#33](https://github.com/DapengFeng/HSIO/issues/33)。记录 [#51](https://github.com/DapengFeng/HSIO/issues/51) 的高偏置再加速和 [#6](https://github.com/DapengFeng/HSIO/issues/6) 的 26 组失败，保留 c3。
