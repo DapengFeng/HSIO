@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0005 · 拒绝仅按角速率限制的倾斜修正
+
+- [记录](docs/hl/HL-0005.md) · [进度 #17](https://github.com/DapengFeng/HSIO/issues/17)。缓解 [#15](https://github.com/DapengFeng/HSIO/issues/15) 和 [#16](https://github.com/DapengFeng/HSIO/issues/16)，M 从 423.537 降至 76.670 m，仍有 32 组 [漂移 #6](https://github.com/DapengFeng/HSIO/issues/6)。在同时摆动与加速时，滑行末速度只剩 0.135 m/s。五个来源旋转退化，见 [#18](https://github.com/DapengFeng/HSIO/issues/18)。继续使用 f2。
+
 ## 2026-12-31 · HL-0004 · 接受带滑行保护的漂移对照
 
 - [记录](docs/hl/HL-0004.md) · [进度 #14](https://github.com/DapengFeng/HSIO/issues/14)。修复 [#13](https://github.com/DapengFeng/HSIO/issues/13) 的两个滑行例，保持 [#11](https://github.com/DapengFeng/HSIO/issues/11) 的零力对照。M 从 B1 的 9050.420 降到 423.537 m，仍高于 B0 的 28.986 m。保持 [#6](https://github.com/DapengFeng/HSIO/issues/6) 开放。
