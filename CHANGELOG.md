@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0010 · 拒绝全局使用短期比力模长
+
+- [记录](docs/hl/HL-0010.md) · [进度 #31](https://github.com/DapengFeng/HSIO/issues/31)。m1 使 [#30](https://github.com/DapengFeng/HSIO/issues/30) 两个倾角反例恢复，M 从 64.206 降至 59.011 m。但 5 个来源平移超限 [#32](https://github.com/DapengFeng/HSIO/issues/32)，新增两组不及 B0 [#6](https://github.com/DapengFeng/HSIO/issues/6)，另有旋转 [#18](https://github.com/DapengFeng/HSIO/issues/18) 和长滑行 [#25](https://github.com/DapengFeng/HSIO/issues/25) 风险。继续使用 v1。
+
 ## 2026-12-31 · HL-0009 · 接受 Noetic 与 Jazzy 适配器
 
 - [记录](docs/hl/HL-0009.md) · [进度 #26](https://github.com/DapengFeng/HSIO/issues/26) · [运行指南](docs/ROS.md)。双 ROS 安装和回环通过，分别核对 242287 个真实输入对应的位姿。训练 277 条重放摘要保持一致。修复分支上的安装依赖 [#27](https://github.com/DapengFeng/HSIO/issues/27)、静态检查 [#28](https://github.com/DapengFeng/HSIO/issues/28) 与首帧超时 [#29](https://github.com/DapengFeng/HSIO/issues/29)。
