@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0035 · 出弯后暂停测速刷新损害方向恢复
+
+- [记录](docs/hl/HL-0035.md) · [进度 #81](https://github.com/DapengFeng/HSIO/issues/81)。拒绝 c7。12 条合成输入通过，但 KITTI +11.39%，M 19.021 m，保留 c6。详见 [#80](https://github.com/DapengFeng/HSIO/issues/80)。
+
 ## 2026-12-31 · HL-0034 · 允许持续转弯证据纠正早期偏斜的方向轴
 
 - [记录](docs/hl/HL-0034.md) · [进度 #79](https://github.com/DapengFeng/HSIO/issues/79)。首次保留使用解析梯度的候选 c6。M 18.243 m，两类道路来源改善，原方向退化例 92.68→65.34 m，另记六条风险 [#78](https://github.com/DapengFeng/HSIO/issues/78)。
