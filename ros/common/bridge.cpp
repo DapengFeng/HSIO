@@ -140,7 +140,7 @@ Output Bridge::process(const Imu& message, std::uint64_t loss_reports) {
                : (!out.odom || state.uncertain_start) ? Status::WARN
                                                       : Status::OK;
   info.message = reason;
-  info.values.reserve(17);
+  info.values.reserve(19);
   field(&info, "policy", config_.policy);
   field(&info, "segment", offset_ + state.segment);
   field(&info, "received", received_);
@@ -159,6 +159,8 @@ Output Bridge::process(const Imu& message, std::uint64_t loss_reports) {
   field(&info, "tilt_requested_rad", state.tilt_requested);
   field(&info, "tilt_applied_rad", state.tilt_applied);
   field(&info, "velocity_gain", state.velocity_gain);
+  field(&info, "cross_variance", state.cross_variance);
+  field(&info, "short_weight", state.short_weight);
   field(&info, "correction_mps", state.correction.norm());
   field(&info, "covariance", "unestimated");
   return out;

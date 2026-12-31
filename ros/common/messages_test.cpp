@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
     }
     check(argc == 1, "usage: hsio_messages [IMU NATIVE POLICY]");
     auto stream = test::frames();
-    for (const char* name : {"b0", "b1", "f2", "t2", "t3", "v1"}) {
+    for (const char* name : {"b0", "b1", "f2", "t2", "t3", "v1", "v3"}) {
       Config cfg;
       cfg.policy = name;
       Bridge adapter(cfg);

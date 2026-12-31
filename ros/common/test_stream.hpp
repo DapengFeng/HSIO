@@ -168,7 +168,11 @@ class Reference {
     check(std::abs(std::stod(value(status, "tilt_applied_rad")) -
                    state.tilt_applied) < tol &&
               std::abs(std::stod(value(status, "velocity_gain")) -
-                       state.velocity_gain) < tol,
+                       state.velocity_gain) < tol &&
+              std::abs(std::stod(value(status, "cross_variance")) -
+                       state.cross_variance) < tol &&
+              std::abs(std::stod(value(status, "short_weight")) -
+                       state.short_weight) < tol,
           "rule diagnostics");
     check(output.odom.has_value() == expected &&
               value(status, "published") == (expected ? "1" : "0"),
