@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0028 · 保留旧偏置仍有平移风险
+
+- [记录](docs/hl/HL-0028.md) · [进度 #68](https://github.com/DapengFeng/HSIO/issues/68)。拒绝 [g6](https://github.com/DapengFeng/HSIO/issues/67)。持续偏航恢复，TUM-VI 平移仍增加 5.87%，M 21.492→21.545 m。新增 [#69](https://github.com/DapengFeng/HSIO/issues/69) 记录摆动下的位移风险。
+
 ## 2026-12-31 · HL-0027 · 拒绝在持续偏航时衰减偏置
 
 - [记录](docs/hl/HL-0027.md) · [进度 #66](https://github.com/DapengFeng/HSIO/issues/66)。拒绝 [g5](https://github.com/DapengFeng/HSIO/issues/65)。水平绕圈和 TUM-VI 旋转改善，但 EuRoC 与 UZH_RPG_DAVIS 平移超限，M 21.492→21.711 m。保留 g3。
