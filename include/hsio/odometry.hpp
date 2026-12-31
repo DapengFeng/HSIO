@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "hsio/impulse.hpp"
+#include "hsio/turn.hpp"
 
 namespace hsio {
 
@@ -37,13 +38,15 @@ enum class Policy {
   RecoverTilt,
   VelocityHistory,
   DirectionalMemory,
-  ImpulseMemory
+  ImpulseMemory,
+  CoordinatedTurn
 };
 std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 
 struct State {
   Pose pose;
+  detail::TurnEvidence turn;
   bool impulse_active = false;
   const char* impulse_event = "";         // static event names only
   Vector unconstrained = Vector::Zero();  // velocity before attenuation
@@ -75,6 +78,8 @@ class Odometry {
   void blend(double dt, double gain, const Vector& force, const Vector& delta);
   Policy policy_;
   detail::Impulse impulse_;
+  detail::Turn turn_;
+  Vector prior_velocity_ = Vector::Zero();
   State state_;
   Sample previous_;
   Time start_ = 0;

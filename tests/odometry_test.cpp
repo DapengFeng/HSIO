@@ -294,6 +294,95 @@ void coastingAndBraking(Policy policy) {
   check(std::abs(lift.state().velocity.z() - 2.) < 0.1, "lost vertical coast");
 }
 
+void coordinatedTurn(Policy policy) {
+  const auto mount = hsio::increment(Vector(-0.45, 1.2, -0.8));
+  for (double g : {0., kGravity}) {
+    for (double speed : {8., -6., 0.}) {
+      Odometry primary(policy), rotated(policy);
+      for (int i = 0; i <= 5400; ++i) {
+        const double phase = std::acos(-1.) * (i - 200) / 500.;
+        const double w = i > 200 && i < 4200 ? 0.18 * std::sin(phase) : 0.;
+        const Sample sample{
+            i * kStep, w * Vector::UnitZ(), {0., w * speed, g}
+        };
+        primary.push(sample);
+        rotated.push({sample.time, mount * sample.gyro, mount * sample.force});
+        const auto& a = primary.state();
+        const auto& b = rotated.state();
+        const Vector u = a.pose.orientation.conjugate() * a.velocity;
+        const Vector v = b.pose.orientation.conjugate() * b.velocity;
+        check((mount * u - v).norm() < 1e-8, "turn depends on mounting");
+        if (speed == 0. || i <= 200)
+          check(u.norm() < 1e-8, "invented motion during rotation or rest");
+        if (i == 2200 || i == 4200 || i == 5200)
+          check((u - speed * Vector::UnitX()).norm() < 0.5,
+                "longitudinal speed lost in a coordinated turn");
+      }
+      for (int i = 5401; i <= 7000; ++i) {
+        Sample x = still(i * kStep);
+        x.gyro.y() = 1.;
+        primary.push(x);
+      }
+      check(
+          !primary.state().turn.available && primary.state().turn.weight < 0.01,
+          "kept turn despite contrary rotation");
+    }
+  }
+}
+
+void curveExit(Policy policy) {
+  for (double g : {0., kGravity}) {
+    for (double brake : {0., 2., 4.}) {
+      Odometry vehicle(policy);
+      for (int i = 0; i <= 104000; ++i) {
+        const double phase = std::acos(-1.) * (i - 200) / 500.;
+        const double w = i > 200 && i < 4200 ? 0.18 * std::sin(phase) : 0.;
+        const double a = i > 4200 && i <= 5000 ? -brake : 0.;
+        vehicle.push({
+            i * kStep, w * Vector::UnitZ(), {a, 8. * w, g}
+        });
+        const auto& s = vehicle.state();
+        if (i == 5200 || i == 12000 || i == 24000 || i == 104000) {
+          const double expected = 8. - 4. * brake;
+          check(std::abs(s.velocity.x() - expected) < 0.5,
+                "lost straight speed after turn");
+        }
+        check(std::fpclassify(s.turn.weight) != FP_SUBNORMAL,
+              "subnormal turn weight");
+      }
+    }
+  }
+}
+
+void movingStartup(Policy policy) {
+  for (double initial : {-2., 0., 2.}) {
+    for (double brake : {0., 2., 4.}) {
+      Odometry vehicle(policy);
+      for (int i = 0; i <= 24000; ++i) {
+        const double phase = std::acos(-1.) * (i - 200) / 500.;
+        const double w = i > 200 && i < 4200 ? 0.18 * std::sin(phase) : 0.;
+        const double a =
+            i <= 200 ? initial : (i > 4200 && i <= 5000 ? -brake : 0.);
+        vehicle.push({
+            i * kStep, w * Vector::UnitZ(), {a, 8. * w, kGravity}
+        });
+        const auto& s = vehicle.state();
+        if (i == 5200 || i == 12000 || i == 24000) {
+          const Vector speed = s.pose.orientation.conjugate() * s.velocity;
+          check(std::abs(speed.x() - (8. - 4. * brake)) < 0.5,
+                "false longitudinal motion after dynamic startup");
+        }
+      }
+      for (int i = 24001; i <= 29000; ++i) {
+        vehicle.push({i * kStep, Vector::UnitY(), kGravity * Vector::UnitZ()});
+      }
+      check(vehicle.state().turn.weight == 0. &&
+                vehicle.state().turn.body.isZero(0.),
+            "did not clear abandoned turn evidence");
+    }
+  }
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -335,9 +424,10 @@ int main() {
   try {
     initialization();
     motion();
-    for (auto policy : {Policy::ForceReference, Policy::BoundedTilt,
-                        Policy::RecoverTilt, Policy::VelocityHistory,
-                        Policy::DirectionalMemory, Policy::ImpulseMemory}) {
+    for (auto policy :
+         {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt,
+          Policy::VelocityHistory, Policy::DirectionalMemory,
+          Policy::ImpulseMemory, Policy::CoordinatedTurn}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
@@ -348,17 +438,22 @@ int main() {
     acceleratingTurn(Policy::RecoverTilt);
     disturbedStart(Policy::RecoverTilt);
     for (auto policy : {Policy::VelocityHistory, Policy::DirectionalMemory,
-                        Policy::ImpulseMemory}) {
+                        Policy::ImpulseMemory, Policy::CoordinatedTurn}) {
       tiltResponse(policy);
       acceleratingTurn(policy);
       disturbedStart(policy);
       verticalTransient(policy);
     }
-    for (auto policy : {Policy::DirectionalMemory, Policy::ImpulseMemory}) {
+    for (auto policy : {Policy::DirectionalMemory, Policy::ImpulseMemory,
+                        Policy::CoordinatedTurn}) {
       closedPath(policy);
       vibratingLaunch(policy);
     }
     coastingAndBraking(Policy::ImpulseMemory);
+    coastingAndBraking(Policy::CoordinatedTurn);
+    coordinatedTurn(Policy::CoordinatedTurn);
+    curveExit(Policy::CoordinatedTurn);
+    movingStartup(Policy::CoordinatedTurn);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

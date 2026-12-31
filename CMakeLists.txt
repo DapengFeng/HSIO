@@ -4,7 +4,7 @@ include(CTest)
 option(HSIO_EVALUATION "Build standalone TIO runner and evo scorer" ON)
 
 find_package(Eigen3 3.4 CONFIG REQUIRED)
-add_library(hsio src/odometry.cpp src/impulse.cpp)
+add_library(hsio src/odometry.cpp src/impulse.cpp src/turn.cpp)
 target_include_directories(hsio PUBLIC include)
 target_link_libraries(hsio PUBLIC Eigen3::Eigen)
 target_compile_features(hsio PUBLIC cxx_std_17)
