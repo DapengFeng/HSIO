@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0018 · 拒绝在重力参考刚恢复时切断独立证据
+
+- [记录](docs/hl/HL-0018.md) · [进度 #48](https://github.com/DapengFeng/HSIO/issues/48)。q1 将低偏置例降至 0.010 rad，高偏置例仍有 1.416 rad 和 92 次切换。保留 c3，见 [#30](https://github.com/DapengFeng/HSIO/issues/30)、[#33](https://github.com/DapengFeng/HSIO/issues/33)、[#49](https://github.com/DapengFeng/HSIO/issues/49)、[#6](https://github.com/DapengFeng/HSIO/issues/6)。
+
 ## 2026-12-31 · HL-0017 · 统一回放和 ROS 默认策略
 
 - [记录](docs/hl/HL-0017.md) · [进度 #47](https://github.com/DapengFeng/HSIO/issues/47)。修复 [#46](https://github.com/DapengFeng/HSIO/issues/46) 的默认入口和诊断，合并重复策略表。两套 ROS 各通过 254374 个位姿核对，c3 的 125087 个窗口及汇总完全一致。静态检查 [#28](https://github.com/DapengFeng/HSIO/issues/28) 和回环 [#29](https://github.com/DapengFeng/HSIO/issues/29) 通过，保留 [#44](https://github.com/DapengFeng/HSIO/issues/44) 的风险。
