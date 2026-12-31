@@ -2,6 +2,7 @@
 #include "tools/io.hpp"
 
 #include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
 
@@ -11,7 +12,7 @@ void check(bool ok) {
 }
 }  // namespace
 
-int main() {
+void runTests() {
   hsio::Sample x;
   check(hsio::io::readSample("1700000000.000000013 1 2 3 4 5 6\r", &x));
   check(x.time == 1700000000000000013LL && x.gyro.x() == 1 && x.force.z() == 6);
@@ -35,4 +36,13 @@ int main() {
   check((p.pose.position - back.pose.position).isZero());
   check(p.pose.orientation.angularDistance(back.pose.orientation) < 1e-12);
   check(!hsio::io::safeName("..") && !hsio::io::safeName("a/../b"));
+}
+
+int main() {
+  try {
+    runTests();
+  } catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return 1;
+  }
 }

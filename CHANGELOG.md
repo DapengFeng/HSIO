@@ -2,6 +2,11 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0001 · 接受基线工程，拒绝把纯传播作为精度方案
+
+- [轮次记录](docs/hl/HL-0001.md) · [进度 #1](https://github.com/DapengFeng/HSIO/issues/1)。增加 C++17 纯惯性与静止对照、独立回放、evo 评测、分组统计和 Pixi 锁文件。train 共 277 文件，初版严格协议 125009 个 10 s 窗口，10 个有分数的来源。B1 平移宏平均 9945.593 m，B0 为 31.072 m。
+- 跟踪 [evo 入口 #2](https://github.com/DapengFeng/HSIO/issues/2)、[环境隔离 #3](https://github.com/DapengFeng/HSIO/issues/3)、[偶发崩溃 #4](https://github.com/DapengFeng/HSIO/issues/4)、[时间支持 #5](https://github.com/DapengFeng/HSIO/issues/5)、[34 组漂移 #6](https://github.com/DapengFeng/HSIO/issues/6) 和 [参考系 #7](https://github.com/DapengFeng/HSIO/issues/7)。
+
 ## 2026-12-31 · HL-0000 · 规范初始化
 
 - 建立 [Agent 工作规范](AGENTS.md) 和 [Heuristic System 设计](docs/HEURISTIC_SYSTEM.md)。限定纯 IMU、无神经网络、无梯度优化、共享 C++ 核心、ROS 1 / ROS 2 与 Pixi。

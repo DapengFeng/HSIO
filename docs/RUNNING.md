@@ -1,0 +1,38 @@
+# 从干净检出重放 TIO
+
+目标平台是 Linux x86-64。需要 Pixi 和可读的 TIO 副本。使用锁文件构建，清除外部 ROS、Python 和编译器环境对当前终端的影响。只在 `train` 上开发，下面的命令不会读取 `eval` 或 `test`。
+
+```sh
+export TIO_ROOT="$HOME/data/TIO"
+pixi install --locked -e core
+pixi run --locked -e core test
+run=$(mktemp -d)
+echo "$run"
+for policy in b0 b1
+do
+  pixi run --locked -e core replay --policy "$policy" --jobs 6 --out "$run/$policy/predict"
+  pixi run --locked -e core score --replay "$run/$policy/predict" --out "$run/$policy/metrics"
+done
+pixi run --locked -e core compare --baseline "$run/b0/metrics" --candidate "$run/b1/metrics" --out "$run/comparison"
+```
+
+- `replay` 只读取 `train/*/imu/*.txt`。通过 `--source EuRoC --sequence MH_01_easy` 缩小到一个样例。加 `--native yes` 另存每个有效采样时刻的 `.native.tum`。默认的 `.tum` 是用于离线打分的一秒网格。时间为秒，位姿顺序为 `x y z qx qy qz qw`。事件和分段分别保存在 `.events.csv` 和 `.spans`。
+- `score` 校验封存的轨迹和时间段，独立读取同名原始 GT。通过 pybind11 从 C++ 调用 [evo](https://github.com/MichaelGrupp/evo) 的 RPE 和 APE。只给 APE 做一次首姿态对齐。逐文件与逐窗口结果在 `summary.csv`、`windows.csv`。有 GT 缺口时输出多个连续的 `pairs` 片段。每个时长的 `possible` 与 `n` 分别是预期和实际窗口数，`t` 为米、`r` 为度，`nan` 表示不可评估。
+- `compare` 核对输入与参考摘要以及逐窗标识，支持集不一致时返回失败。对同一清单的组内轨迹 RMSE、来源内组均值和跨来源宏平均逐级等权汇总。输出 `groups.csv`、`sources.csv`。控制台给出来源内分组重采样的 95% 配对变化区间，5000 次，种子 20261231。数值门槛不替代回归与数据审计。
+- 所有输出目录必须是新目录或空目录，且位于数据根目录之外。进程中断产生的临时汇总不可用于决策。保留失败日志，先排查再用新的输出路径重跑。
+
+## 用独立 evo CLI 交叉检查
+
+选取没有参考断档的连续段。网格为 1 Hz，10 帧就是 10 秒。首段 APE 可与同一无断档序列的整段 APE 比较。若有多个 GT 片段，同一输入段仍使用第一次公共位姿对齐，不能对每个片段重置。
+
+```sh
+p="$run/b1/metrics/pairs/EuRoC/MH_01_easy.0"
+mkdir -p "$run/evo-home"
+pixi run --locked -e core env HOME="$run/evo-home" evo_rpe tum "$p.ref.tum" "$p.est.tum" --all_pairs -u f -d 10 -r trans_part
+pixi run --locked -e core env HOME="$run/evo-home" evo_rpe tum "$p.ref.tum" "$p.est.tum" --all_pairs -u f -d 10 -r angle_deg
+pixi run --locked -e core env HOME="$run/evo-home" evo_ape tum "$p.ref.tum" "$p.est.tum" --align_origin
+```
+
+本机曾在 NumPy 扩展内出现随机退出，见 [#4](https://github.com/DapengFeng/HSIO/issues/4)。单线程且将评分子进程固定到一个可用 CPU 的完整重测获得相同摘要。复查时可在 `pixi run` 前加 `taskset -c <可用 CPU 编号>`，不要改变回放输入、删掉序列或复用未完成的输出目录。
+
+提交检查在 `pixi shell -e core` 内运行 `pre-commit run --all-files`，以使用锁定的 clang-format、cppcheck 和 cpplint。仓库外已有的 pre-commit 负责管理钩子。

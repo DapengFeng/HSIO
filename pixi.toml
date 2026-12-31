@@ -31,6 +31,7 @@ build = { cmd = "cmake --build build/core --parallel 6", depends-on = ["configur
 test = { cmd = "ctest --test-dir build/core --output-on-failure", depends-on = ["build"] }
 replay = "build/core/hsio_replay"
 score = "build/core/hsio_score"
+compare = "build/core/hsio_compare"
 
 [environments]
 default = { features = ["eval"], solve-group = "core" }
