@@ -10,9 +10,19 @@ namespace {
 
 constexpr double kReferenceTime = 10.;  // seconds
 
+detail::Turn::Model turnModel(Policy policy) {
+  if (policy == Policy::AdaptiveAxis) return detail::Turn::Model::Adaptive;
+  if (policy == Policy::CompoundTurn) return detail::Turn::Model::Compound;
+  return detail::Turn::Model::Single;
+}
+
+bool compensatesTurn(Policy policy) {
+  return policy == Policy::TurnCompensation ||
+         turnModel(policy) != detail::Turn::Model::Single;
+}
+
 bool usesBias(Policy policy) {
-  return policy == Policy::TransportBias ||
-         policy == Policy::TurnCompensation || policy == Policy::CompoundTurn;
+  return policy == Policy::TransportBias || compensatesTurn(policy);
 }
 
 bool stableHistory(Policy policy) {
@@ -93,7 +103,7 @@ Event Odometry::push(const Sample& sample) {
     persistent_.setZero();
     scatter_.setZero();
     fast_force_.setZero();
-    turn_ = detail::Turn{policy_ == Policy::CompoundTurn};
+    turn_ = detail::Turn{turnModel(policy_)};
     bias_ = detail::TransverseBias{};
     prior_velocity_.setZero();
     force_scatter_ = 0;
@@ -211,7 +221,7 @@ void Odometry::propagate(const Sample& sample) {
     // includes the acquisition/release weight. Do not subtract this
     // acceleration from the actual inertial propagation.
     const Vector previous_force = previous_.force - state_.centripetal;
-    if (policy_ == Policy::TurnCompensation || policy_ == Policy::CompoundTurn)
+    if (compensatesTurn(policy_))
       state_.centripetal = sample.gyro.cross(state_.turn.body);
     state_.gyro_bias = bias_.update(
         previous_force, sample.force - state_.centripetal, angle, dt);

@@ -10,6 +10,7 @@ struct TurnEvidence {
   double weight = 0.;
   double coherence = 0.;
   bool full_rank = false;
+  double axis_step = 0.;  // tangent step before normalization
   bool available = false;
   bool carrying = false;
   const char* reason = "turn_off";
@@ -18,7 +19,8 @@ struct TurnEvidence {
 // Centered body-frame moments. No preferred axis or installation metadata.
 class Turn {
  public:
-  explicit Turn(bool compound = false) : compound_(compound) {}
+  enum class Model { Single, Compound, Adaptive };
+  explicit Turn(Model model = Model::Single) : model_(model) {}
 
   void update(const Eigen::Vector3d& gyro,
               const Eigen::Vector3d& force,
@@ -28,7 +30,7 @@ class Turn {
 
  private:
   using Vec = Eigen::Vector3d;
-  bool compound_;
+  Model model_;
   const char* estimate(TurnEvidence* evidence, Vec* speed) const;
   void carry(const Vec& force,
              const Vec& angle,

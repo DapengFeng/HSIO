@@ -22,7 +22,8 @@ const char* Turn::estimate(TurnEvidence* evidence, Vec* speed) const {
   // observable. Retain the original minimum-norm approximation.
   Vec candidate = cross_ / power;
   if (covariance_.squaredNorm() <= 0.8 * power * power) {
-    if (!compound_ || magnitude >= 0.25 * kGravity) return "turn_mixed_axes";
+    if (model_ == Model::Single || magnitude >= 0.25 * kGravity)
+      return "turn_mixed_axes";
     // For df = dw x u, the normal matrix is E[|dw|^2 I - dw dw'].
     // Here lambda_max(C) <= sqrt(0.8) * power, so condition < 10.
     const Eigen::Matrix3d normal =
@@ -86,6 +87,15 @@ void Turn::carry(const Vec& force,
     return;
   }
   if (evidence->available && std::abs(along) < 0.3) {
+    if (model_ == Model::Adaptive && speed->squaredNorm() >= 9.) {
+      // Project the gradient of 0.5 * (d dot axis)^2 onto the unit
+      // sphere. Reversing d leaves the correction unchanged.
+      const Vec d = speed->normalized();
+      const double dot = axis_.dot(d);
+      const Vec step = -std::expm1(-dt / 8.) * dot * (d - dot * axis_);
+      evidence->axis_step = step.norm();
+      axis_ = (axis_ + step).normalized();
+    }
     longitudinal_ +=
         -std::expm1(-dt / 0.5) * (speed->dot(axis_) - longitudinal_);
     evidence->reason = "turn_refresh";
@@ -120,6 +130,7 @@ void Turn::update(const Vec& gyro,
   variance_ = (1. - gain) * (variance_ + gain * df.squaredNorm());
 
   Vec speed = Vec::Zero();
+  evidence->axis_step = 0.;
   evidence->available = false;
   evidence->reason = estimate(evidence, &speed);
   carry(force, angle, dt, evidence, &speed);
