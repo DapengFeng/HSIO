@@ -43,6 +43,7 @@ std::optional<Policy> parsePolicy(std::string_view name) {
   if (name == "v1") return Policy::VelocityHistory;
   if (name == "v3") return Policy::DirectionalMemory;
   if (name == "p1") return Policy::ImpulseMemory;
+  if (name == "c2") return Policy::CoordinatedTurn;
   return {};
 }
 
@@ -79,6 +80,8 @@ Event Odometry::push(const Sample& sample) {
     persistent_.setZero();
     scatter_.setZero();
     fast_force_.setZero();
+    turn_ = detail::Turn{};
+    prior_velocity_.setZero();
     force_scatter_ = 0;
   }
   ++samples_;
@@ -101,7 +104,8 @@ Event Odometry::push(const Sample& sample) {
       if (policy_ != Policy::Hold && policy_ != Policy::Strapdown) {
         state_.force_reference = state_.pose.orientation * mean_force_;
         fast_force_ = state_.force_reference;
-        if (policy_ == Policy::ImpulseMemory)
+        if (policy_ == Policy::ImpulseMemory ||
+            policy_ == Policy::CoordinatedTurn)
           impulse_.start(fast_force_, force_scatter_ / samples_ <= 0.25);
       }
       state_.ready = true;
@@ -170,7 +174,8 @@ void Odometry::propagate(const Sample& sample) {
   Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
-  const bool impulse = policy_ == Policy::ImpulseMemory;
+  const bool turn = policy_ == Policy::CoordinatedTurn;
+  const bool impulse = turn || policy_ == Policy::ImpulseMemory;
   const bool mix = impulse || policy_ == Policy::DirectionalMemory;
   const bool history = mix || policy_ == Policy::VelocityHistory;
   if (policy_ == Policy::BoundedTilt || policy_ == Policy::RecoverTilt ||
@@ -196,10 +201,19 @@ void Odometry::propagate(const Sample& sample) {
       attenuate(gain, dv);
       if (mix) blend(dt, gain, force, residual);
       if (impulse) {
-        const auto speed = impulse_.update(force, angle.norm(), dt, before);
+        const auto speed =
+            impulse_.update(force, angle.norm(), dt, prior_velocity_);
         state_.impulse_event = impulse_.event();
         state_.impulse_active = speed.has_value();
         if (speed) state_.velocity = *speed;
+        prior_velocity_ = state_.velocity;
+      }
+      if (turn) {
+        turn_.update(sample.gyro, sample.force,
+                     pose.orientation.conjugate() * Vector::UnitZ(), dt,
+                     &state_.turn);
+        state_.velocity = (1. - state_.turn.weight) * prior_velocity_ +
+                          pose.orientation * state_.turn.body;
       }
       pose.position += (0.5 * dt) * (before + state_.velocity);
       state_.correction = state_.velocity - before - dt * acceleration;
