@@ -4,6 +4,8 @@
 #include <Eigen/Core>
 #include <Eigen/Geometry>
 #include <cstdint>
+#include <optional>
+#include <string_view>
 
 namespace hsio {
 
@@ -25,12 +27,15 @@ struct Pose {
   Rotation orientation = Rotation::Identity();  // sensor to local odom
 };
 
-enum class Policy { Hold, Strapdown };
+enum class Policy { Hold, Strapdown, ForceReference };
+std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 
 struct State {
   Pose pose;
-  Vector velocity = Vector::Zero();  // odom axes
+  Vector velocity = Vector::Zero();         // odom axes
+  Vector force_reference = Vector::Zero();  // slow component in odom, m/s^2
+  Vector correction = Vector::Zero();  // delta-v relative to propagation, m/s
   Time time = 0;
   std::uint64_t segment = 0;
   bool ready = false;

@@ -5,6 +5,13 @@
 
 namespace hsio {
 
+std::optional<Policy> parsePolicy(std::string_view name) {
+  if (name == "b0") return Policy::Hold;
+  if (name == "b1") return Policy::Strapdown;
+  if (name == "f1") return Policy::ForceReference;
+  return {};
+}
+
 Rotation increment(const Vector& angle) {
   const double magnitude = angle.norm();
   if (magnitude < 1e-12) {
@@ -53,6 +60,9 @@ Event Odometry::push(const Sample& sample) {
         state_.pose.orientation =
             Rotation::FromTwoVectors(mean_force_, Vector::UnitZ()).normalized();
       }
+      if (policy_ == Policy::ForceReference) {
+        state_.force_reference = state_.pose.orientation * mean_force_;
+      }
       state_.ready = true;
       event = Event::Ready;
     }
@@ -69,8 +79,24 @@ void Odometry::propagate(const Sample& sample) {
   const Rotation half = increment(angle * 0.5);
   const Rotation mid = pose.orientation * half;
   const Vector specific = 0.5 * (previous_.force + sample.force);
-  const Vector acceleration = mid * specific - kGravity * Vector::UnitZ();
+  const Vector force = mid * specific;
+  const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
+  if (policy_ == Policy::ForceReference) {
+    // Estimate the slow part of the observed force in the gyro frame.
+    // Hold the midpoint force for dt and integrate the residual exactly.
+    // A real sustained acceleration can also enter this reference.
+    constexpr double kSeconds = 3.0;
+    const double gain = -std::expm1(-dt / kSeconds);
+    const Vector residual = force - state_.force_reference;
+    const Vector dv = (kSeconds * gain) * residual;
+    pose.position +=
+        dt * state_.velocity + (kSeconds * (dt - kSeconds * gain)) * residual;
+    state_.velocity += dv;
+    state_.force_reference += gain * residual;
+    state_.correction = dv - dt * acceleration;
+    return;
+  }
   pose.position += dt * (state_.velocity + 0.5 * dt * acceleration);
   state_.velocity += dt * acceleration;
 }
