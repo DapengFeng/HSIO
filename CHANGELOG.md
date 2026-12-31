@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0025 · human inspection · 允许梯度并保留弯道修复
+
+- [记录](docs/hl/HL-0025.md) · [进度 #62](https://github.com/DapengFeng/HSIO/issues/62)。**human inspection** 已按用户要求保留 non-NN、允许梯度并规定后续指令下一轮执行。接受 [#61](https://github.com/DapengFeng/HSIO/issues/61) 的 g3 定向修复，KITTI 旋转 5.65°→3.28°。M 21.497→21.492 m，未达到通用精度改进门槛。[#6](https://github.com/DapengFeng/HSIO/issues/6) 仍有 25 个组未超过 B0。
+
 ## 2026-12-31 · HL-0024 · 共同坐标系平滑改善转动偏置估计
 
 - [记录](docs/hl/HL-0024.md) · [进度 #60](https://github.com/DapengFeng/HSIO/issues/60)。g2 相对 d2，10 s 平移 23.583→21.497 m，旋转 12.153→10.184°。通过 [#59](https://github.com/DapengFeng/HSIO/issues/59) 的同步台架和 [#55](https://github.com/DapengFeng/HSIO/issues/55) 双来源目标。[#18](https://github.com/DapengFeng/HSIO/issues/18) 局部角度、[#57](https://github.com/DapengFeng/HSIO/issues/57) 早期位移和 [#6](https://github.com/DapengFeng/HSIO/issues/6) 仍有风险。
