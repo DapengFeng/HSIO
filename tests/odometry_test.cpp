@@ -234,6 +234,9 @@ void closedPath(Policy policy) {
       }
       odom.push(x);
       const auto& state = odom.state();
+      if (i >= 22200 && policy == Policy::StableHistory)
+        check(state.velocity.norm() < 0.25,
+              "renewed motion in last ten seconds of rest");
       if (i == 300) {
         check(state.velocity.x() > 0.35 && state.pose.position.x() > 0.1,
               "suppressed real first excursion");
@@ -242,6 +245,9 @@ void closedPath(Policy policy) {
         const double bound = bias == 0. ? 1. : (bias == 0.02 ? 55. : 600.);
         check(state.pose.position.norm() < bound,
               "unbounded drift in biased closed motion");
+        if (i == 24200 && policy == Policy::StableHistory && bias == 0.08)
+          check(state.pose.position.norm() < 87.05,
+                "gravity recovery increased drift at rest");
       }
     }
   }
@@ -383,6 +389,35 @@ void movingStartup(Policy policy) {
   }
 }
 
+void missingTurn(Policy policy) {
+  for (const double bias : {0., 0.02, 0.08}) {
+    Odometry odometry(policy);
+    for (int i = 0; i <= 24000; ++i) {
+      const double angle = i < 200 ? 0. : (i < 1200 ? (i - 200) * 0.0007 : 0.7);
+      const double actual = i > 200 && i <= 1200 ? 0.14 : 0.;
+      const double measured = bias == 0. ? actual : (i > 1200 ? bias : 0.);
+      const Vector force = hsio::increment(-angle * Vector::UnitX()) *
+                           (kGravity * Vector::UnitZ());
+      odometry.push({i * kStep, measured * Vector::UnitX(), force});
+      if (bias != 0. && i >= 6000)
+        check(odometry.state().pose.orientation.angularDistance(
+                  hsio::increment(0.7 * Vector::UnitX())) < 0.05,
+              "lost the recovered tilt after 30 s");
+    }
+    const auto& pose = odometry.state().pose;
+    const double error = pose.orientation.angularDistance(
+        hsio::increment(0.7 * Vector::UnitX()));
+    if (bias != 0.) {
+      check(error < 0.05, "constant force norm lost during tilt recovery");
+      check(pose.position.norm() < (bias == 0.02 ? 100.46 : 59.79),
+            "increased translation during gravity recovery");
+    } else {
+      check(error < 0.001 && pose.position.norm() < 1.,
+            "measured rotation mistaken for lost turn");
+    }
+  }
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -427,7 +462,8 @@ int main() {
     for (auto policy :
          {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt,
           Policy::VelocityHistory, Policy::DirectionalMemory,
-          Policy::ImpulseMemory, Policy::CoordinatedTurn}) {
+          Policy::ImpulseMemory, Policy::CoordinatedTurn, Policy::MagnitudeOnly,
+          Policy::StableHistory}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
@@ -438,22 +474,28 @@ int main() {
     acceleratingTurn(Policy::RecoverTilt);
     disturbedStart(Policy::RecoverTilt);
     for (auto policy : {Policy::VelocityHistory, Policy::DirectionalMemory,
-                        Policy::ImpulseMemory, Policy::CoordinatedTurn}) {
+                        Policy::ImpulseMemory, Policy::CoordinatedTurn,
+                        Policy::MagnitudeOnly, Policy::StableHistory}) {
       tiltResponse(policy);
       acceleratingTurn(policy);
       disturbedStart(policy);
       verticalTransient(policy);
     }
     for (auto policy : {Policy::DirectionalMemory, Policy::ImpulseMemory,
-                        Policy::CoordinatedTurn}) {
+                        Policy::CoordinatedTurn, Policy::MagnitudeOnly,
+                        Policy::StableHistory}) {
       closedPath(policy);
       vibratingLaunch(policy);
     }
     coastingAndBraking(Policy::ImpulseMemory);
-    coastingAndBraking(Policy::CoordinatedTurn);
-    coordinatedTurn(Policy::CoordinatedTurn);
-    curveExit(Policy::CoordinatedTurn);
-    movingStartup(Policy::CoordinatedTurn);
+    for (auto policy : {Policy::CoordinatedTurn, Policy::MagnitudeOnly,
+                        Policy::StableHistory}) {
+      coastingAndBraking(policy);
+      coordinatedTurn(policy);
+      curveExit(policy);
+      movingStartup(policy);
+    }
+    missingTurn(Policy::StableHistory);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
