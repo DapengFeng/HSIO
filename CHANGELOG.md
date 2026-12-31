@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0034 · 允许持续转弯证据纠正早期偏斜的方向轴
+
+- [记录](docs/hl/HL-0034.md) · [进度 #79](https://github.com/DapengFeng/HSIO/issues/79)。首次保留使用解析梯度的候选 c6。M 18.243 m，两类道路来源改善，原方向退化例 92.68→65.34 m，另记六条风险 [#78](https://github.com/DapengFeng/HSIO/issues/78)。
+
 ## 2026-12-31 · HL-0033 · 低平均比力下用多轴转动恢复速度
 
 - [记录](docs/hl/HL-0033.md) · [进度 #77](https://github.com/DapengFeng/HSIO/issues/77)。按道路专项保留 c5，多轴合成 4 例通过。FordAV −26.3%，M 19.300 m，其他 10 个来源不变。新增方向锁定风险 [#78](https://github.com/DapengFeng/HSIO/issues/78)。
