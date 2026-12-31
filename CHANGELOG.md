@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0014 · 转弯局部改善，拒绝 c1
+
+- [记录](docs/hl/HL-0014.md) · [进度 #40](https://github.com/DapengFeng/HSIO/issues/40)。恢复 [#39](https://github.com/DapengFeng/HSIO/issues/39) 中的正反向转弯速度，M 32.279 → 28.802 m，比 B0 仅降 0.64%，未到 2%。新增长直行速度丢失 [#42](https://github.com/DapengFeng/HSIO/issues/42) 和数值残留 [#41](https://github.com/DapengFeng/HSIO/issues/41)，跟踪 [#6](https://github.com/DapengFeng/HSIO/issues/6)、[#7](https://github.com/DapengFeng/HSIO/issues/7)、[#30](https://github.com/DapengFeng/HSIO/issues/30)、[#33](https://github.com/DapengFeng/HSIO/issues/33)。继续使用 p1。
+
 ## 2026-12-31 · HL-0013 · 保留定向脉冲的速度增量
 
 - [记录](docs/hl/HL-0013.md) · [进度 #38](https://github.com/DapengFeng/HSIO/issues/38)。p1 修复 [#25](https://github.com/DapengFeng/HSIO/issues/25)、[#36](https://github.com/DapengFeng/HSIO/issues/36) 的合成滑行、制动与反向。在 10 条真实输入确认 25 次。M 32.279432 → 32.278941 m，符合修复门槛，未达精度门槛。保留 [#6](https://github.com/DapengFeng/HSIO/issues/6)、[#30](https://github.com/DapengFeng/HSIO/issues/30)、[#33](https://github.com/DapengFeng/HSIO/issues/33)。
