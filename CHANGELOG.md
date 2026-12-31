@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0023 · 振动下倾角恢复，动态偏置误判造成旋转退化
+
+- [记录](docs/hl/HL-0023.md) · [进度 #58](https://github.com/DapengFeng/HSIO/issues/58)。g1 改善 [#55](https://github.com/DapengFeng/HSIO/issues/55) 的 EuRoC 和 [#57](https://github.com/DapengFeng/HSIO/issues/57) 振动反例，但 [#59](https://github.com/DapengFeng/HSIO/issues/59) 四个来源平移超限，[#18](https://github.com/DapengFeng/HSIO/issues/18) 宏平均旋转退化 6.85%。保留 d2，另见 [#6](https://github.com/DapengFeng/HSIO/issues/6)。
+
 ## 2026-12-31 · HL-0022 · 保护小幅往复，恢复高偏置静置速度
 
 - [记录](docs/hl/HL-0022.md) · [进度 #56](https://github.com/DapengFeng/HSIO/issues/56)。d2 通过 [#53](https://github.com/DapengFeng/HSIO/issues/53)、[#51](https://github.com/DapengFeng/HSIO/issues/51)、[#33](https://github.com/DapengFeng/HSIO/issues/33)、[#30](https://github.com/DapengFeng/HSIO/issues/30) 定向验收。M 23.800→23.583 m，10 来源改善、1 个持平。[#6](https://github.com/DapengFeng/HSIO/issues/6)、[#55](https://github.com/DapengFeng/HSIO/issues/55) 仍需处理。
