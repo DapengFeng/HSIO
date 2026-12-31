@@ -27,7 +27,7 @@ struct Pose {
   Rotation orientation = Rotation::Identity();  // sensor to local odom
 };
 
-enum class Policy { Hold, Strapdown, ForceReference };
+enum class Policy { Hold, Strapdown, ForceReference, BoundedTilt };
 std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 
@@ -36,6 +36,8 @@ struct State {
   Vector velocity = Vector::Zero();         // odom axes
   Vector force_reference = Vector::Zero();  // slow component in odom, m/s^2
   Vector correction = Vector::Zero();  // delta-v relative to propagation, m/s
+  double tilt_requested = 0;  // rad, before the angular increment limit
+  double tilt_applied = 0;    // rad
   Time time = 0;
   std::uint64_t segment = 0;
   bool ready = false;

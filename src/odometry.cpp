@@ -1,14 +1,40 @@
 // Copyright 2026 HSIO contributors
 #include "hsio/odometry.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace hsio {
+namespace {
+
+// Tilt is only partially observable. A varying specific force alone cannot
+// turn the estimate. Never add a rotation about the local vertical.
+Rotation tiltStep(const Vector& observed,
+                  const Vector& turn,
+                  double dt,
+                  State* state) {
+  const double norm = observed.norm();
+  const double mismatch = std::abs(norm - state->force_reference.norm());
+  const double agreement = std::max(0., 1. - mismatch / (0.01 * kGravity));
+  const double trust = agreement * std::max(0., 1. - std::abs(norm - kGravity));
+  const Vector axis = observed.cross(Vector::UnitZ());
+  const double length = axis.norm();
+  state->tilt_requested = 0.;
+  state->tilt_applied = 0.;
+  if (trust == 0. || length < 1e-12) return Rotation::Identity();
+  const double angle = std::atan2(length, observed.z());
+  state->tilt_requested = -std::expm1(-dt / 0.5) * angle * trust;
+  state->tilt_applied = std::min(state->tilt_requested, turn.head<2>().norm());
+  return increment((0.5 * state->tilt_applied / length) * axis);
+}
+
+}  // namespace
 
 std::optional<Policy> parsePolicy(std::string_view name) {
   if (name == "b0") return Policy::Hold;
   if (name == "b1") return Policy::Strapdown;
   if (name == "f2") return Policy::ForceReference;
+  if (name == "t2") return Policy::BoundedTilt;
   return {};
 }
 
@@ -60,7 +86,7 @@ Event Odometry::push(const Sample& sample) {
         state_.pose.orientation =
             Rotation::FromTwoVectors(mean_force_, Vector::UnitZ()).normalized();
       }
-      if (policy_ == Policy::ForceReference) {
+      if (policy_ == Policy::ForceReference || policy_ == Policy::BoundedTilt) {
         state_.force_reference = state_.pose.orientation * mean_force_;
       }
       state_.ready = true;
@@ -79,10 +105,16 @@ void Odometry::propagate(const Sample& sample) {
   const Rotation half = increment(angle * 0.5);
   const Rotation mid = pose.orientation * half;
   const Vector specific = 0.5 * (previous_.force + sample.force);
-  const Vector force = mid * specific;
+  Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
-  if (policy_ == Policy::ForceReference) {
+  if (policy_ == Policy::BoundedTilt) {
+    const auto step =
+        tiltStep(pose.orientation * sample.force, mid * angle, dt, &state_);
+    pose.orientation = (step * step * pose.orientation).normalized();
+    force = step * force;
+  }
+  if (policy_ == Policy::ForceReference || policy_ == Policy::BoundedTilt) {
     // Estimate the slow part of the observed force in the gyro frame.
     // Hold the midpoint force for dt and integrate the residual exactly.
     // A real sustained acceleration can also enter this reference.
