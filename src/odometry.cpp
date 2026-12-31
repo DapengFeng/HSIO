@@ -11,6 +11,7 @@ namespace {
 constexpr double kReferenceTime = 10.;  // seconds
 
 detail::Turn::Model turnModel(Policy policy) {
+  if (policy == Policy::TransportSpeed) return detail::Turn::Model::Transport;
   if (policy == Policy::AdaptiveAxis) return detail::Turn::Model::Adaptive;
   if (policy == Policy::CompoundTurn) return detail::Turn::Model::Compound;
   return detail::Turn::Model::Single;

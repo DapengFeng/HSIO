@@ -586,6 +586,36 @@ void contaminatedDirection(Policy policy) {
   }
 }
 
+void exitImpulse(Policy policy) {
+  const auto mounting = hsio::increment(Vector(-0.7, 0.1, -0.4));
+  for (double g : {0., kGravity}) {
+    for (double v : {-20., 20.}) {
+      for (double a : {-2., 0., 2.}) {
+        Odometry vehicle(policy), rotated(policy);
+        for (int i = 0; i <= 18000; ++i) {
+          const double phase = std::acos(-1.) * (i - 200) / 500.;
+          const double w = i > 200 && i < 4200 ? 0.2 * std::sin(phase) : 0.;
+          const double along = i > 4200 && i <= 5000 ? a : 0.;
+          const Vector gyro(0., 0., w), force(along, v * w, g);
+          vehicle.push({i * kStep, gyro, force});
+          rotated.push({i * kStep, mounting * gyro, mounting * force});
+          if (i == 4000 || i == 7000 || i == 18000) {
+            const auto& s = vehicle.state();
+            const auto& r = rotated.state();
+            const Vector expected =
+                Vector::UnitX() * (i == 4000 ? v : v + 4. * a);
+            const Vector u = s.pose.orientation.conjugate() * s.velocity;
+            const Vector other = r.pose.orientation.conjugate() * r.velocity;
+            check((u - expected).norm() < 0.5, "stale speed after turn exit");
+            check((mounting * u - other).norm() < 1e-8,
+                  "turn exit depends on mounting");
+          }
+        }
+      }
+    }
+  }
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -625,6 +655,9 @@ void timestampRules(Policy policy) {
 void policyChecks(Policy policy) {
   bool stable = false;
   switch (policy) {
+    case Policy::TransportSpeed:
+      exitImpulse(policy);
+      [[fallthrough]];
     case Policy::AdaptiveAxis:
       contaminatedDirection(policy);
       [[fallthrough]];

@@ -2,6 +2,7 @@
 #include "hsio/turn.hpp"
 
 #include <Eigen/LU>
+#include <algorithm>
 #include <cmath>
 
 #include "hsio/odometry.hpp"
@@ -48,11 +49,16 @@ const char* Turn::estimate(TurnEvidence* evidence, Vec* speed) const {
   return "turn_observed";
 }
 
-void Turn::carry(const Vec& force,
-                 const Vec& angle,
-                 double dt,
-                 TurnEvidence* evidence,
-                 Vec* speed) {
+// Give every old force sample its missing omega x delta. Merge the
+// current sample with zero shift using the same centered moment weights.
+void Turn::transport(const Vec& delta, const Vec& dw, double gain) {
+  mean_shift_ += mean_gyro_.cross(delta);
+  cross_shift_ += covariance_.trace() * delta - covariance_ * delta;
+  cross_shift_ = (1. - gain) * (cross_shift_ + gain * dw.cross(mean_shift_));
+  mean_shift_ *= 1. - gain;
+}
+
+void Turn::carry(double delta, double dt, TurnEvidence* evidence, Vec* speed) {
   if (!evidence->carrying) {
     qualified_ =
         evidence->available && speed->norm() >= 3. ? qualified_ + dt : 0.;
@@ -71,10 +77,9 @@ void Turn::carry(const Vec& force,
   }
 
   // Keep the sign of integrated motion, including a genuine reversal.
-  rest_ = increment(-angle) * rest_;
   const Vec specific = force_ - rest_;
   const double along = specific.dot(axis_);
-  longitudinal_ += dt * (force - rest_).dot(axis_);
+  longitudinal_ += delta;
   const Vec lateral = specific - along * axis_;
   const Vec expected = gyro_.cross(axis_ * longitudinal_);
   conflict_ = (lateral - expected).norm() > 1. ? conflict_ + dt : 0.;
@@ -87,7 +92,8 @@ void Turn::carry(const Vec& force,
     return;
   }
   if (evidence->available && std::abs(along) < 0.3) {
-    if (model_ == Model::Adaptive && speed->squaredNorm() >= 9.) {
+    if ((model_ == Model::Adaptive || model_ == Model::Transport) &&
+        speed->squaredNorm() >= 9.) {
       // Project the gradient of 0.5 * (d dot axis)^2 onto the unit
       // sphere. Reversing d leaves the correction unchanged.
       const Vec d = speed->normalized();
@@ -96,8 +102,20 @@ void Turn::carry(const Vec& force,
       evidence->axis_step = step.norm();
       axis_ = (axis_ + step).normalized();
     }
-    longitudinal_ +=
-        -std::expm1(-dt / 0.5) * (speed->dot(axis_) - longitudinal_);
+    double target = speed->dot(axis_);
+    if (model_ == Model::Transport) {
+      const double power = covariance_.trace();
+      Vec shift = cross_shift_ / power;
+      if (evidence->full_rank) {
+        const Eigen::Matrix3d normal =
+            power * Eigen::Matrix3d::Identity() - covariance_;
+        shift = normal.inverse() * cross_shift_;
+      }
+      const double adjusted = std::clamp(target + shift.dot(axis_), -45., 45.);
+      evidence->speed_correction = adjusted - target;
+      target = adjusted;
+    }
+    longitudinal_ += -std::expm1(-dt / 0.5) * (target - longitudinal_);
     evidence->reason = "turn_refresh";
   } else {
     evidence->reason = "turn_carry";
@@ -122,6 +140,15 @@ void Turn::update(const Vec& gyro,
   const double gain = -std::expm1(-dt / 8.);
   const Vec dw = gyro_ - mean_gyro_;
   const Vec df = force_ - mean_force_;
+  double delta = 0.;
+  if (evidence->carrying) {
+    rest_ = increment(-angle) * rest_;
+    delta = dt * (force - rest_).dot(axis_);
+    if (model_ == Model::Transport) transport(delta * axis_, dw, gain);
+  } else {
+    mean_shift_.setZero();
+    cross_shift_.setZero();
+  }
   mean_gyro_ += gain * dw;
   mean_force_ += gain * df;
   covariance_ += gain * (dw * dw.transpose());
@@ -133,7 +160,8 @@ void Turn::update(const Vec& gyro,
   evidence->axis_step = 0.;
   evidence->available = false;
   evidence->reason = estimate(evidence, &speed);
-  carry(force, angle, dt, evidence, &speed);
+  evidence->speed_correction = 0.;
+  carry(delta, dt, evidence, &speed);
   const double blend = -std::expm1(-dt / 0.5);
   evidence->weight +=
       blend * (static_cast<double>(evidence->available) - evidence->weight);

@@ -45,7 +45,8 @@ enum class Policy {
   TransportBias,
   TurnCompensation,
   CompoundTurn,
-  AdaptiveAxis
+  AdaptiveAxis,
+  TransportSpeed
 };
 
 struct PolicyChoice {
@@ -67,7 +68,8 @@ inline constexpr PolicyChoice kPolicyChoices[]{
     {"g2",     Policy::TransportBias},
     {"g3",  Policy::TurnCompensation},
     {"c5",      Policy::CompoundTurn},
-    {"c6",      Policy::AdaptiveAxis}
+    {"c6",      Policy::AdaptiveAxis},
+    {"c8",    Policy::TransportSpeed}
 };
 
 std::optional<Policy> parsePolicy(std::string_view name);
