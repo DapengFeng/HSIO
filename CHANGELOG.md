@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0003 · 拒绝三秒力参考
+
+- [记录](docs/hl/HL-0003.md) · [进度 #12](https://github.com/DapengFeng/HSIO/issues/12)。缓解 [#11](https://github.com/DapengFeng/HSIO/issues/11)，M 从 9050.420 降到 155.335 m，但仍有 [34 个漂移组 #6](https://github.com/DapengFeng/HSIO/issues/6)。真实加速结束两秒后只保留 0.874 m/s，未达到预先登记的 1.5 m/s，见 [#13](https://github.com/DapengFeng/HSIO/issues/13)。保留 B1。
+
 ## 2026-12-31 · HL-0002 · 接受参考时刻校验
 
 - [记录](docs/hl/HL-0002.md) · [进度 #9](https://github.com/DapengFeng/HSIO/issues/9)。保留严格得分，解决 [#5](https://github.com/DapengFeng/HSIO/issues/5) 的一条记录。增加 78 个窗口，11 个来源共 125087 个窗口，B0 与 B1 分别为 28.986 与 9050.420 m。分母变化不代表精度提升。
