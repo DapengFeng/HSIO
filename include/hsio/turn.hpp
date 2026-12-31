@@ -1,0 +1,34 @@
+// Copyright 2026 HSIO contributors
+#pragma once
+
+#include <Eigen/Core>
+
+namespace hsio::detail {
+
+struct TurnEvidence {
+  Eigen::Vector3d body = Eigen::Vector3d::Zero();  // weighted velocity, m/s
+  double weight = 0.;
+  double coherence = 0.;
+  bool available = false;
+  const char* reason = "turn_off";
+};
+
+// Centered body-frame moments. No preferred axis or installation metadata.
+class Turn {
+ public:
+  void update(const Eigen::Vector3d& gyro,
+              const Eigen::Vector3d& force,
+              double dt,
+              TurnEvidence* evidence);
+
+ private:
+  using Vec = Eigen::Vector3d;
+  const char* estimate(TurnEvidence* evidence, Vec* speed) const;
+  Vec gyro_ = Vec::Zero(), force_ = Vec::Zero();
+  Vec mean_gyro_ = Vec::Zero(), mean_force_ = Vec::Zero();
+  Vec cross_ = Vec::Zero();
+  Eigen::Matrix3d covariance_ = Eigen::Matrix3d::Zero();
+  double variance_ = 0., age_ = 0.;
+};
+
+}  // namespace hsio::detail

@@ -68,11 +68,13 @@ std::string replay(
   std::optional<std::ofstream> diagnostics;
   if (trace) {
     diagnostics.emplace(output(prefix + ".trace.csv"));
-    *diagnostics << "row,time_ns,segment,vx,vy,vz,ref_x,ref_y,ref_z,"
-                    "dv_x,dv_y,dv_z,uncertain_start,"
-                    "tilt_requested_rad,tilt_applied_rad,"
-                    "unfiltered_vx,unfiltered_vy,unfiltered_vz,velocity_gain,"
-                    "cross_variance,short_weight,impulse_active\n";
+    *diagnostics
+        << "row,time_ns,segment,vx,vy,vz,ref_x,ref_y,ref_z,"
+           "dv_x,dv_y,dv_z,uncertain_start,"
+           "tilt_requested_rad,tilt_applied_rad,"
+           "unfiltered_vx,unfiltered_vy,unfiltered_vz,velocity_gain,"
+           "cross_variance,short_weight,impulse_active,"
+           "turn_weight,turn_coherence,turn_vx,turn_vy,turn_vz,turn_reason\n";
   }
 
   std::vector<Span> spans;
@@ -80,6 +82,7 @@ std::string replay(
   size_t rows = 0, invalid = 0, late = 0, ticks = 0, warm = 0;
   size_t uncertain = 0;
   Odometry estimator(policy);
+  bool turning = false;
   std::optional<TimedPose> last;
   std::string line;
   Time tick = 0;
@@ -116,6 +119,12 @@ std::string replay(
              << ',' << s.uncertain_start << '\n';
     }
     if (event == Event::Late) continue;
+    if (event == Event::Gap) turning = false;
+    if (turning != s.turn.available) {
+      turning = s.turn.available;
+      events << rows << ',' << sample.time << ',' << s.segment << ','
+             << s.turn.reason << ',' << s.uncertain_start << '\n';
+    }
     if (event == Event::Updated && *s.impulse_event)
       events << rows << ',' << sample.time << ',' << s.segment << ','
              << s.impulse_event << ',' << s.uncertain_start << '\n';
@@ -138,7 +147,10 @@ std::string replay(
                    << s.tilt_applied;
       for (int j = 0; j < 3; ++j) *diagnostics << ',' << s.unconstrained[j];
       *diagnostics << ',' << s.velocity_gain << ',' << s.cross_variance << ','
-                   << s.short_weight << ',' << s.impulse_active << '\n';
+                   << s.short_weight << ',' << s.impulse_active << ','
+                   << s.turn.weight << ',' << s.turn.coherence;
+      for (int j = 0; j < 3; ++j) *diagnostics << ',' << s.turn.body[j];
+      *diagnostics << ',' << s.turn.reason << '\n';
     }
     // Only the evaluator's display grid is interpolated. The state above is
     // strictly causal and never receives this value.
@@ -235,7 +247,7 @@ int main(int argc, char** argv) {
   } catch (const std::exception& e) {
     std::cerr
         << "replay: " << e.what() << '\n'
-        << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3|v1|v3|p1] "
+        << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3|v1|v3|p1|c1] "
            "[--jobs N] "
            "[--root DIR] [--split train] [--source NAME] "
            "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
