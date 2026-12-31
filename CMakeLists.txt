@@ -52,6 +52,12 @@ if(HSIO_EVALUATION)
         add_executable(hsio_io_test tests/io_test.cpp)
         target_link_libraries(hsio_io_test PRIVATE hsio_io)
         add_test(NAME tio_io COMMAND hsio_io_test)
+        add_test(
+            NAME replay_default
+            COMMAND
+                "${CMAKE_COMMAND}" -DREPLAY=$<TARGET_FILE:hsio_replay> -P
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_default.cmake"
+        )
         add_executable(hsio_reference_test tests/reference_test.cpp)
         target_link_libraries(hsio_reference_test PRIVATE hsio_io)
         add_test(NAME reference_integrity COMMAND hsio_reference_test)

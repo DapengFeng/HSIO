@@ -196,7 +196,7 @@ void run(Args args) {
   outsideDataset(root, out);
   const auto source = args.take("source");
   const auto name = args.take("sequence");
-  const auto mode = args.take("policy", "b1");
+  const auto mode = args.take("policy", kDefaultPolicy.name);
   const auto native = args.take("native", "no");
   const auto trace = args.take("trace", "no");
   const int threads = std::stoi(args.take("jobs", "4"));
@@ -247,12 +247,16 @@ int main(int argc, char** argv) {
   try {
     hsio::io::run(hsio::io::Args(argc, argv));
   } catch (const std::exception& e) {
-    std::cerr
-        << "replay: " << e.what() << '\n'
-        << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3|v1|v3|p1|c3] "
-           "[--jobs N] "
-           "[--root DIR] [--split train] [--source NAME] "
-           "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
+    std::cerr << "replay: " << e.what() << '\n'
+              << "usage: hsio_replay --out DIR [--policy ";
+    const char* separator = "";
+    for (const auto& choice : hsio::kPolicyChoices) {
+      std::cerr << separator << choice.name;
+      separator = "|";
+    }
+    std::cerr << "] [--jobs N] [--root DIR] [--split train] [--source NAME] "
+                 "[--sequence STEM] [--native yes|no] [--trace yes|no]\n"
+              << "default policy: " << hsio::kDefaultPolicy.name << '\n';
     return 1;
   }
 }

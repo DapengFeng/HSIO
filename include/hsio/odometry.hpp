@@ -41,6 +41,24 @@ enum class Policy {
   ImpulseMemory,
   CoordinatedTurn
 };
+
+struct PolicyChoice {
+  const char* name;
+  Policy policy;
+};
+inline constexpr PolicyChoice kDefaultPolicy{"c3", Policy::CoordinatedTurn};
+inline constexpr PolicyChoice kPolicyChoices[]{
+    {"b0",              Policy::Hold},
+    {"b1",         Policy::Strapdown},
+    {"f2",    Policy::ForceReference},
+    {"t2",       Policy::BoundedTilt},
+    {"t3",       Policy::RecoverTilt},
+    {"v1",   Policy::VelocityHistory},
+    {"v3", Policy::DirectionalMemory},
+    {"p1",     Policy::ImpulseMemory},
+    kDefaultPolicy
+};
+
 std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 

@@ -38,7 +38,7 @@ using Reset = std_srvs::srv::Trigger;
 #endif
 
 struct Config {
-  std::string policy = "v1";
+  std::string policy = kDefaultPolicy.name;
   std::string parent = "odom";
   std::string child = "imu_link";
   int depth = 200;

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace hsio {
 namespace {
@@ -35,16 +36,12 @@ Rotation tiltStep(const Vector& observed,
 }  // namespace
 
 std::optional<Policy> parsePolicy(std::string_view name) {
-  if (name == "b0") return Policy::Hold;
-  if (name == "b1") return Policy::Strapdown;
-  if (name == "f2") return Policy::ForceReference;
-  if (name == "t2") return Policy::BoundedTilt;
-  if (name == "t3") return Policy::RecoverTilt;
-  if (name == "v1") return Policy::VelocityHistory;
-  if (name == "v3") return Policy::DirectionalMemory;
-  if (name == "p1") return Policy::ImpulseMemory;
-  if (name == "c3") return Policy::CoordinatedTurn;
-  return {};
+  const auto last = std::end(kPolicyChoices);
+  const auto it = std::find_if(
+      std::begin(kPolicyChoices), last,
+      [name](const PolicyChoice& choice) { return name == choice.name; });
+  if (it == last) return {};
+  return it->policy;
 }
 
 Rotation increment(const Vector& angle) {

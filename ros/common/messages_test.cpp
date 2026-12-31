@@ -59,17 +59,19 @@ int main(int argc, char** argv) {
   using hsio::bridge::Config;
   using test::check;
   try {
-    if (argc == 4) {
-      test::matchNative(argv[1], argv[2], argv[3]);
+    check(Config{}.policy == hsio::kDefaultPolicy.name, "wrong ROS default");
+    if (argc == 3 || argc == 4) {
+      test::matchNative(argv[1], argv[2],
+                        argc == 4 ? std::string(argv[3]) : Config{}.policy);
       return 0;
     }
-    check(argc == 1, "usage: hsio_messages [IMU NATIVE POLICY]");
+    check(argc == 1, "usage: hsio_messages [IMU NATIVE [POLICY]]");
     auto stream = test::frames();
-    for (const char* name : {"b0", "b1", "f2", "t2", "t3", "v1", "v3"}) {
+    for (const auto& choice : hsio::kPolicyChoices) {
       Config cfg;
-      cfg.policy = name;
+      cfg.policy = choice.name;
       Bridge adapter(cfg);
-      test::Reference direct(hsio::parsePolicy(name).value());
+      test::Reference direct(choice.policy);
       for (const auto& f : stream) {
         if (f.reset) adapter.reset();
         const auto expected = direct.advance(f);

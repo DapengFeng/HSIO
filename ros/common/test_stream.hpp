@@ -153,6 +153,7 @@ class Reference {
           "diagnostic count or time");
     const auto& status = d.status.front();
     check(status.message == reason_, "wrong event " + status.message);
+    check(parsePolicy(value(status, "policy")) == policy_, "wrong policy");
     check(value(status, "segment") == std::to_string(offset_ + state.segment),
           "wrong segment");
     check(value(status, "received") == std::to_string(received_) &&
@@ -174,6 +175,27 @@ class Reference {
               std::abs(std::stod(value(status, "short_weight")) -
                        state.short_weight) < tol,
           "rule diagnostics");
+    const bool updated = reason_ == "updated";
+    check(value(status, "impulse_event") ==
+                  (updated ? state.impulse_event : "") &&
+              value(status, "turn_reason") ==
+                  (updated ? state.turn.reason : "no_update") &&
+              value(status, "impulse_active") ==
+                  (state.impulse_active ? "1" : "0") &&
+              value(status, "turn_carrying") ==
+                  (state.turn.carrying ? "1" : "0") &&
+              value(status, "turn_available") ==
+                  (state.turn.available ? "1" : "0"),
+          "motion decision diagnostics");
+    auto near = [&](const char* name, double x) {
+      return std::abs(std::stod(value(status, name)) - x) < tol;
+    };
+    check(near("turn_coherence", state.turn.coherence) &&
+              near("turn_weight", state.turn.weight) &&
+              near("turn_vx_mps", state.turn.body.x()) &&
+              near("turn_vy_mps", state.turn.body.y()) &&
+              near("turn_vz_mps", state.turn.body.z()),
+          "turn velocity diagnostics");
     check(output.odom.has_value() == expected &&
               value(status, "published") == (expected ? "1" : "0"),
           "wrong publication decision");

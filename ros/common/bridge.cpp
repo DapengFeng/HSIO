@@ -140,7 +140,7 @@ Output Bridge::process(const Imu& message, std::uint64_t loss_reports) {
                : (!out.odom || state.uncertain_start) ? Status::WARN
                                                       : Status::OK;
   info.message = reason;
-  info.values.reserve(19);
+  info.values.reserve(28);
   field(&info, "policy", config_.policy);
   field(&info, "segment", offset_ + state.segment);
   field(&info, "received", received_);
@@ -161,6 +161,19 @@ Output Bridge::process(const Imu& message, std::uint64_t loss_reports) {
   field(&info, "velocity_gain", state.velocity_gain);
   field(&info, "cross_variance", state.cross_variance);
   field(&info, "short_weight", state.short_weight);
+  // Values describe the last valid state. One-shot actions only belong
+  // to the IMU update that produced them, never to a rejected message.
+  const bool updated = event == Event::Updated;
+  field(&info, "impulse_active", state.impulse_active);
+  field(&info, "impulse_event", updated ? state.impulse_event : "");
+  field(&info, "turn_reason", updated ? state.turn.reason : "no_update");
+  field(&info, "turn_available", state.turn.available);
+  field(&info, "turn_carrying", state.turn.carrying);
+  field(&info, "turn_coherence", state.turn.coherence);
+  field(&info, "turn_weight", state.turn.weight);
+  field(&info, "turn_vx_mps", state.turn.body.x());
+  field(&info, "turn_vy_mps", state.turn.body.y());
+  field(&info, "turn_vz_mps", state.turn.body.z());
   field(&info, "correction_mps", state.correction.norm());
   field(&info, "covariance", "unestimated");
   return out;
