@@ -221,6 +221,50 @@ void verticalTransient(Policy policy) {
         "initial force error persisted");
 }
 
+void closedPath(Policy policy) {
+  for (double bias : {0., 0.02, 0.08}) {
+    Odometry odom(policy);
+    for (int i = 0; i <= 24200; ++i) {
+      Sample x = still(i * kStep);
+      x.gyro.x() = bias;
+      if (i > 200 && i <= 12200) {
+        const double phase = std::acos(-1.) * (i - 200) / 200.;
+        x.force.x() = 2. * std::cos(phase);
+        x.force.y() = std::cos(2. * phase);
+      }
+      odom.push(x);
+      const auto& state = odom.state();
+      if (i == 300) {
+        check(state.velocity.x() > 0.35 && state.pose.position.x() > 0.1,
+              "suppressed real first excursion");
+      }
+      if (i == 12200 || i == 24200) {
+        const double bound = bias == 0. ? 1. : (bias == 0.02 ? 55. : 600.);
+        check(state.pose.position.norm() < bound,
+              "unbounded drift in biased closed motion");
+      }
+    }
+  }
+}
+
+void vibratingLaunch(Policy policy) {
+  for (const double amplitude : {0., 0.1, 0.3}) {
+    Odometry odom(policy);
+    for (int i = 0; i <= 1000; ++i) {
+      Sample x = still(i * kStep);
+      const double phase = std::acos(-1.) * i / 100.;
+      if (i > 400 && i <= 600) x.force.x() = 2.;
+      x.force.y() = amplitude * std::cos(20. * phase);
+      x.force.z() += amplitude * std::cos(30. * phase);
+      odom.push(x);
+      if (i == 600 || i == 1000) {
+        check(odom.state().velocity.x() > (i == 600 ? 1.6 : 1.5),
+              "vibration suppressed launch or coast");
+      }
+    }
+  }
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -262,8 +306,9 @@ int main() {
   try {
     initialization();
     motion();
-    for (auto policy : {Policy::ForceReference, Policy::BoundedTilt,
-                        Policy::RecoverTilt, Policy::VelocityHistory}) {
+    for (auto policy :
+         {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt,
+          Policy::VelocityHistory, Policy::DirectionalMemory}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
@@ -273,10 +318,14 @@ int main() {
     tiltResponse(Policy::RecoverTilt);
     acceleratingTurn(Policy::RecoverTilt);
     disturbedStart(Policy::RecoverTilt);
-    tiltResponse(Policy::VelocityHistory);
-    acceleratingTurn(Policy::VelocityHistory);
-    disturbedStart(Policy::VelocityHistory);
-    verticalTransient(Policy::VelocityHistory);
+    for (auto policy : {Policy::VelocityHistory, Policy::DirectionalMemory}) {
+      tiltResponse(policy);
+      acceleratingTurn(policy);
+      disturbedStart(policy);
+      verticalTransient(policy);
+    }
+    closedPath(Policy::DirectionalMemory);
+    vibratingLaunch(Policy::DirectionalMemory);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

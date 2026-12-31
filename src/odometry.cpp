@@ -7,6 +7,8 @@
 namespace hsio {
 namespace {
 
+constexpr double kReferenceTime = 10.;  // seconds
+
 // Tilt is only partially observable. A varying specific force alone cannot
 // turn the estimate. Never add a rotation about the local vertical.
 Rotation tiltStep(const Vector& observed,
@@ -39,6 +41,7 @@ std::optional<Policy> parsePolicy(std::string_view name) {
   if (name == "t2") return Policy::BoundedTilt;
   if (name == "t3") return Policy::RecoverTilt;
   if (name == "v1") return Policy::VelocityHistory;
+  if (name == "v3") return Policy::DirectionalMemory;
   return {};
 }
 
@@ -73,6 +76,8 @@ Event Odometry::push(const Sample& sample) {
     mean_force_.setZero();
     recent_.setZero();
     persistent_.setZero();
+    scatter_.setZero();
+    fast_force_.setZero();
     force_scatter_ = 0;
   }
   ++samples_;
@@ -94,6 +99,7 @@ Event Odometry::push(const Sample& sample) {
       }
       if (policy_ != Policy::Hold && policy_ != Policy::Strapdown) {
         state_.force_reference = state_.pose.orientation * mean_force_;
+        fast_force_ = state_.force_reference;
       }
       state_.ready = true;
       event = Event::Ready;
@@ -118,6 +124,39 @@ void Odometry::attenuate(double gain, const Vector& dv) {
   state_.velocity = state_.velocity_gain * u;
 }
 
+void Odometry::blend(double dt,
+                     double gain,
+                     const Vector& force,
+                     const Vector& delta) {
+  // delta uses the PRIOR mean. Update the centered covariance with the
+  // same weight as the slow force, preserving its positive semidefiniteness.
+  scatter_ += gain * (delta * delta.transpose());
+  scatter_ *= 1. - gain;
+  const double trace = scatter_.trace();
+  // Sum of pairwise eigenvalue products divided by their sum. A force
+  // change along a single direction contributes no cross-axis variance.
+  const double cross =
+      trace > 0. ? std::max(0., (trace * trace - scatter_.squaredNorm()) /
+                                    (2. * trace))
+                 : 0.;
+  constexpr double noise = 0.01 * kGravity;
+  state_.cross_variance = cross;
+  state_.short_weight = cross / (cross + noise * noise);
+  // Vibration alone does not invalidate inertial motion. The integral
+  // before attenuation is exactly T * (current mean - initial mean).
+  const double drift = state_.unconstrained.norm() / kReferenceTime;
+  const double excess = std::max(0., drift / noise - 3.);
+  const double energy = excess * excess;
+  state_.short_weight *= energy / (1. + energy);
+
+  constexpr double fast = 0.5;
+  constexpr double slow = kReferenceTime;
+  fast_force_ += -std::expm1(-dt / fast) * (force - fast_force_);
+  const Vector velocity =
+      (fast * slow / (slow - fast)) * (fast_force_ - state_.force_reference);
+  state_.velocity += state_.short_weight * (velocity - state_.velocity);
+}
+
 void Odometry::propagate(const Sample& sample) {
   const double dt = static_cast<double>(sample.time - previous_.time) / kSecond;
   const Vector angle = 0.5 * dt * (previous_.gyro + sample.gyro);
@@ -128,8 +167,10 @@ void Odometry::propagate(const Sample& sample) {
   Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
+  const bool history = policy_ == Policy::VelocityHistory ||
+                       policy_ == Policy::DirectionalMemory;
   if (policy_ == Policy::BoundedTilt || policy_ == Policy::RecoverTilt ||
-      policy_ == Policy::VelocityHistory) {
+      history) {
     const double limit = policy_ == Policy::BoundedTilt ? 1. : 2.;
     const auto step = tiltStep(pose.orientation * sample.force, mid * angle, dt,
                                limit, &state_);
@@ -141,14 +182,16 @@ void Odometry::propagate(const Sample& sample) {
     // Hold the midpoint force for dt and integrate the residual exactly.
     // A real sustained acceleration can also enter this reference.
     // The HL-0004 impulse test requires over 75% speed after 2 s.
-    constexpr double kSeconds = 10.0;
+    constexpr double kSeconds = kReferenceTime;
     const double gain = -std::expm1(-dt / kSeconds);
     const Vector residual = force - state_.force_reference;
     const Vector dv = (kSeconds * gain) * residual;
     state_.force_reference += gain * residual;
-    if (policy_ == Policy::VelocityHistory) {
+    if (history) {
       const Vector before = state_.velocity;
       attenuate(gain, dv);
+      if (policy_ == Policy::DirectionalMemory)
+        blend(dt, gain, force, residual);
       pose.position += (0.5 * dt) * (before + state_.velocity);
       state_.correction = state_.velocity - before - dt * acceleration;
       return;
