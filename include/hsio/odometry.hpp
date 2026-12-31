@@ -33,7 +33,8 @@ enum class Policy {
   ForceReference,
   BoundedTilt,
   RecoverTilt,
-  VelocityHistory
+  VelocityHistory,
+  DirectionalMemory
 };
 std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
@@ -42,7 +43,9 @@ struct State {
   Pose pose;
   Vector unconstrained = Vector::Zero();  // velocity before attenuation
   double velocity_gain = 1.;
-  Vector velocity = Vector::Zero();         // odom axes
+  double cross_variance = 0.;        // multi-axis variation, (m/s^2)^2
+  double short_weight = 0.;          // fraction from the leaking integrator
+  Vector velocity = Vector::Zero();  // odom axes
   Vector force_reference = Vector::Zero();  // slow component in odom, m/s^2
   Vector correction = Vector::Zero();  // delta-v relative to propagation, m/s
   double tilt_requested = 0;  // rad, before the angular increment limit
@@ -64,6 +67,7 @@ class Odometry {
  private:
   void propagate(const Sample& sample);
   void attenuate(double gain, const Vector& dv);
+  void blend(double dt, double gain, const Vector& force, const Vector& delta);
   Policy policy_;
   State state_;
   Sample previous_;
@@ -71,6 +75,8 @@ class Odometry {
   std::uint64_t samples_ = 0;
   Vector mean_force_ = Vector::Zero();
   Vector recent_ = Vector::Zero(), persistent_ = Vector::Zero();
+  Vector fast_force_ = Vector::Zero();
+  Eigen::Matrix3d scatter_ = Eigen::Matrix3d::Zero();
   double force_scatter_ = 0.0;
 };
 
