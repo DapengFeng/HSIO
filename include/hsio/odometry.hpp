@@ -39,7 +39,8 @@ enum class Policy {
   VelocityHistory,
   DirectionalMemory,
   ImpulseMemory,
-  CoordinatedTurn
+  CoordinatedTurn,
+  QuietGravity
 };
 
 struct PolicyChoice {
@@ -56,7 +57,8 @@ inline constexpr PolicyChoice kPolicyChoices[]{
     {"v1",   Policy::VelocityHistory},
     {"v3", Policy::DirectionalMemory},
     {"p1",     Policy::ImpulseMemory},
-    kDefaultPolicy
+    kDefaultPolicy,
+    {"q2",      Policy::QuietGravity}
 };
 
 std::optional<Policy> parsePolicy(std::string_view name);
@@ -76,6 +78,7 @@ struct State {
   Vector correction = Vector::Zero();  // delta-v relative to propagation, m/s
   double tilt_requested = 0;  // rad, before the angular increment limit
   double tilt_applied = 0;    // rad
+  double tilt_recovery = 0;   // extra agreement from stable body force
   Time time = 0;
   std::uint64_t segment = 0;
   bool ready = false;
@@ -92,6 +95,7 @@ class Odometry {
 
  private:
   void propagate(const Sample& sample);
+  double trackGravity(const Vector& force, double dt);
   void attenuate(double gain, const Vector& dv);
   void blend(double dt, double gain, const Vector& force, const Vector& delta);
   Policy policy_;
