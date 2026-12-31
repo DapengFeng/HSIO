@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0022 · 保护小幅往复，恢复高偏置静置速度
+
+- [记录](docs/hl/HL-0022.md) · [进度 #56](https://github.com/DapengFeng/HSIO/issues/56)。d2 通过 [#53](https://github.com/DapengFeng/HSIO/issues/53)、[#51](https://github.com/DapengFeng/HSIO/issues/51)、[#33](https://github.com/DapengFeng/HSIO/issues/33)、[#30](https://github.com/DapengFeng/HSIO/issues/30) 定向验收。M 23.800→23.583 m，10 来源改善、1 个持平。[#6](https://github.com/DapengFeng/HSIO/issues/6)、[#55](https://github.com/DapengFeng/HSIO/issues/55) 仍需处理。
+
 ## 2026-12-31 · HL-0021 · 给 evo 增加位移误差分解
 
 - [记录](docs/hl/HL-0021.md) · [进度 #54](https://github.com/DapengFeng/HSIO/issues/54)。四套预测共 1481956 个窗口交叉验证，原有三个评分文件逐字节一致。定位 [#53](https://github.com/DapengFeng/HSIO/issues/53) 的位移不足和 [#55](https://github.com/DapengFeng/HSIO/issues/55) 的系统性过估，参考风险 [#7](https://github.com/DapengFeng/HSIO/issues/7) 仍在。
