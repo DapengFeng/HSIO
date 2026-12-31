@@ -35,6 +35,8 @@ pixi run --locked -e core compare --baseline "$run/b0/metrics" --candidate "$run
 
 `v3` 以多方向力变化和慢变参考偏离共同控制短时速度融合。低偏离时沿用 v1。诊断增加 cross_variance（多方向散布，单位 (m/s²)²）和 short_weight（进入短时速度的权重）。velocity_gain 为融合之前的长时支路比例。移除慢变复核的 v2 在 `73b2f84` 中复现。姿态仍为 t3。真实长滑行与制动有已知偏差，详见 [HL-0012](hl/HL-0012.md)。
 
+`p1` 在 v3 上确认有前后比力参考的低转动脉冲，保留速度增量。events.csv 记录 pulse_start、pulse_confirm、pulse_rotation、pulse_timeout、pulse_inconsistent。原生诊断的 impulse_active 表示当前由脉冲记忆提供速度。它不保证初速度正确。退回 v3 时可能出现跳变。试验见 [HL-0013](hl/HL-0013.md)。
+
 ROS 1 Noetic 与 ROS 2 Jazzy 使用相同的逐帧入口。[节点配置与回环测试](ROS.md) 包含从原始时间戳到消息的核对命令。
 
 ## 参考协议

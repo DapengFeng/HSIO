@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0013 · 保留定向脉冲的速度增量
+
+- [记录](docs/hl/HL-0013.md) · [进度 #38](https://github.com/DapengFeng/HSIO/issues/38)。p1 修复 [#25](https://github.com/DapengFeng/HSIO/issues/25)、[#36](https://github.com/DapengFeng/HSIO/issues/36) 的合成滑行、制动与反向。在 10 条真实输入确认 25 次。M 32.279432 → 32.278941 m，符合修复门槛，未达精度门槛。保留 [#6](https://github.com/DapengFeng/HSIO/issues/6)、[#30](https://github.com/DapengFeng/HSIO/issues/30)、[#33](https://github.com/DapengFeng/HSIO/issues/33)。
+
 ## 2026-12-31 · HL-0012 · 接受慢变比力复核
 
 - [记录](docs/hl/HL-0012.md) · [进度 #37](https://github.com/DapengFeng/HSIO/issues/37)。v3 的 M 从 v1 的 64.206 降至 32.279 m，Hilti 和振动下短滑行 [#35](https://github.com/DapengFeng/HSIO/issues/35) 恢复，缓解 [#33](https://github.com/DapengFeng/HSIO/issues/33)。仍有 31 组不及 B0 [#6](https://github.com/DapengFeng/HSIO/issues/6)，跟踪长滑行 [#25](https://github.com/DapengFeng/HSIO/issues/25)、假倒行 [#36](https://github.com/DapengFeng/HSIO/issues/36) 和倾角 [#30](https://github.com/DapengFeng/HSIO/issues/30)。
