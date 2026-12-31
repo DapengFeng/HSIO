@@ -7,6 +7,8 @@
 #include <optional>
 #include <string_view>
 
+#include "hsio/impulse.hpp"
+
 namespace hsio {
 
 using Vector = Eigen::Vector3d;
@@ -34,13 +36,16 @@ enum class Policy {
   BoundedTilt,
   RecoverTilt,
   VelocityHistory,
-  DirectionalMemory
+  DirectionalMemory,
+  ImpulseMemory
 };
 std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 
 struct State {
   Pose pose;
+  bool impulse_active = false;
+  const char* impulse_event = "";         // static event names only
   Vector unconstrained = Vector::Zero();  // velocity before attenuation
   double velocity_gain = 1.;
   double cross_variance = 0.;        // multi-axis variation, (m/s^2)^2
@@ -69,6 +74,7 @@ class Odometry {
   void attenuate(double gain, const Vector& dv);
   void blend(double dt, double gain, const Vector& force, const Vector& delta);
   Policy policy_;
+  detail::Impulse impulse_;
   State state_;
   Sample previous_;
   Time start_ = 0;

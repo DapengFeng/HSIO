@@ -42,6 +42,7 @@ std::optional<Policy> parsePolicy(std::string_view name) {
   if (name == "t3") return Policy::RecoverTilt;
   if (name == "v1") return Policy::VelocityHistory;
   if (name == "v3") return Policy::DirectionalMemory;
+  if (name == "p1") return Policy::ImpulseMemory;
   return {};
 }
 
@@ -100,6 +101,8 @@ Event Odometry::push(const Sample& sample) {
       if (policy_ != Policy::Hold && policy_ != Policy::Strapdown) {
         state_.force_reference = state_.pose.orientation * mean_force_;
         fast_force_ = state_.force_reference;
+        if (policy_ == Policy::ImpulseMemory)
+          impulse_.start(fast_force_, force_scatter_ / samples_ <= 0.25);
       }
       state_.ready = true;
       event = Event::Ready;
@@ -167,8 +170,9 @@ void Odometry::propagate(const Sample& sample) {
   Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
-  const bool history = policy_ == Policy::VelocityHistory ||
-                       policy_ == Policy::DirectionalMemory;
+  const bool impulse = policy_ == Policy::ImpulseMemory;
+  const bool mix = impulse || policy_ == Policy::DirectionalMemory;
+  const bool history = mix || policy_ == Policy::VelocityHistory;
   if (policy_ == Policy::BoundedTilt || policy_ == Policy::RecoverTilt ||
       history) {
     const double limit = policy_ == Policy::BoundedTilt ? 1. : 2.;
@@ -190,8 +194,13 @@ void Odometry::propagate(const Sample& sample) {
     if (history) {
       const Vector before = state_.velocity;
       attenuate(gain, dv);
-      if (policy_ == Policy::DirectionalMemory)
-        blend(dt, gain, force, residual);
+      if (mix) blend(dt, gain, force, residual);
+      if (impulse) {
+        const auto speed = impulse_.update(force, angle.norm(), dt, before);
+        state_.impulse_event = impulse_.event();
+        state_.impulse_active = speed.has_value();
+        if (speed) state_.velocity = *speed;
+      }
       pose.position += (0.5 * dt) * (before + state_.velocity);
       state_.correction = state_.velocity - before - dt * acceleration;
       return;

@@ -72,7 +72,7 @@ std::string replay(
                     "dv_x,dv_y,dv_z,uncertain_start,"
                     "tilt_requested_rad,tilt_applied_rad,"
                     "unfiltered_vx,unfiltered_vy,unfiltered_vz,velocity_gain,"
-                    "cross_variance,short_weight\n";
+                    "cross_variance,short_weight,impulse_active\n";
   }
 
   std::vector<Span> spans;
@@ -116,6 +116,9 @@ std::string replay(
              << ',' << s.uncertain_start << '\n';
     }
     if (event == Event::Late) continue;
+    if (event == Event::Updated && *s.impulse_event)
+      events << rows << ',' << sample.time << ',' << s.segment << ','
+             << s.impulse_event << ',' << s.uncertain_start << '\n';
     if (event == Event::Ready && s.uncertain_start) ++uncertain;
     if (!s.ready) {
       ++warm;
@@ -135,7 +138,7 @@ std::string replay(
                    << s.tilt_applied;
       for (int j = 0; j < 3; ++j) *diagnostics << ',' << s.unconstrained[j];
       *diagnostics << ',' << s.velocity_gain << ',' << s.cross_variance << ','
-                   << s.short_weight << '\n';
+                   << s.short_weight << ',' << s.impulse_active << '\n';
     }
     // Only the evaluator's display grid is interpolated. The state above is
     // strictly causal and never receives this value.
@@ -230,11 +233,12 @@ int main(int argc, char** argv) {
   try {
     hsio::io::run(hsio::io::Args(argc, argv));
   } catch (const std::exception& e) {
-    std::cerr << "replay: " << e.what() << '\n'
-              << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3|v1|v3] "
-                 "[--jobs N] "
-                 "[--root DIR] [--split train] [--source NAME] "
-                 "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
+    std::cerr
+        << "replay: " << e.what() << '\n'
+        << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3|v1|v3|p1] "
+           "[--jobs N] "
+           "[--root DIR] [--split train] [--source NAME] "
+           "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
     return 1;
   }
 }
