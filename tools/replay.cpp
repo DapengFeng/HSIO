@@ -74,7 +74,8 @@ std::string replay(
            "tilt_requested_rad,tilt_applied_rad,"
            "unfiltered_vx,unfiltered_vy,unfiltered_vz,velocity_gain,"
            "cross_variance,short_weight,impulse_active,"
-           "turn_weight,turn_coherence,turn_vx,turn_vy,turn_vz,turn_reason\n";
+           "turn_weight,turn_coherence,turn_vx,turn_vy,turn_vz,turn_reason,"
+           "tilt_recovery,history_excess_mps,history_limited\n";
   }
 
   std::vector<Span> spans;
@@ -152,7 +153,8 @@ std::string replay(
                    << s.short_weight << ',' << s.impulse_active << ','
                    << s.turn.weight << ',' << s.turn.coherence;
       for (int j = 0; j < 3; ++j) *diagnostics << ',' << s.turn.body[j];
-      *diagnostics << ',' << s.turn.reason << '\n';
+      *diagnostics << ',' << s.turn.reason << ',' << s.tilt_recovery << ','
+                   << s.history_excess << ',' << s.history_limited << '\n';
     }
     // Only the evaluator's display grid is interpolated. The state above is
     // strictly causal and never receives this value.

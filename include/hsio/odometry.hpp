@@ -39,7 +39,8 @@ enum class Policy {
   VelocityHistory,
   DirectionalMemory,
   ImpulseMemory,
-  CoordinatedTurn
+  CoordinatedTurn,
+  StableHistory
 };
 
 struct PolicyChoice {
@@ -56,7 +57,8 @@ inline constexpr PolicyChoice kPolicyChoices[]{
     {"v1",   Policy::VelocityHistory},
     {"v3", Policy::DirectionalMemory},
     {"p1",     Policy::ImpulseMemory},
-    kDefaultPolicy
+    kDefaultPolicy,
+    {"d2",     Policy::StableHistory}
 };
 
 std::optional<Policy> parsePolicy(std::string_view name);
@@ -69,6 +71,8 @@ struct State {
   const char* impulse_event = "";         // static event names only
   Vector unconstrained = Vector::Zero();  // velocity before attenuation
   double velocity_gain = 1.;
+  double history_excess = 0.;  // persistent speed beyond allowance, m/s
+  bool history_limited = false;
   double cross_variance = 0.;        // multi-axis variation, (m/s^2)^2
   double short_weight = 0.;          // fraction from the leaking integrator
   Vector velocity = Vector::Zero();  // odom axes
@@ -76,6 +80,7 @@ struct State {
   Vector correction = Vector::Zero();  // delta-v relative to propagation, m/s
   double tilt_requested = 0;  // rad, before the angular increment limit
   double tilt_applied = 0;    // rad
+  double tilt_recovery = 0;   // extra agreement from stable body force
   Time time = 0;
   std::uint64_t segment = 0;
   bool ready = false;
@@ -92,6 +97,7 @@ class Odometry {
 
  private:
   void propagate(const Sample& sample);
+  double trackGravity(const Vector& force, double dt);
   void attenuate(double gain, const Vector& dv);
   void blend(double dt, double gain, const Vector& force, const Vector& delta);
   Policy policy_;
