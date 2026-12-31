@@ -2,6 +2,11 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0004 · 接受带滑行保护的漂移对照
+
+- [记录](docs/hl/HL-0004.md) · [进度 #14](https://github.com/DapengFeng/HSIO/issues/14)。修复 [#13](https://github.com/DapengFeng/HSIO/issues/13) 的两个滑行例，保持 [#11](https://github.com/DapengFeng/HSIO/issues/11) 的零力对照。M 从 B1 的 9050.420 降到 423.537 m，仍高于 B0 的 28.986 m。保持 [#6](https://github.com/DapengFeng/HSIO/issues/6) 开放。
+- 新增 [偏置 #15](https://github.com/DapengFeng/HSIO/issues/15) 和 [动态预热 #16](https://github.com/DapengFeng/HSIO/issues/16)。使用 `--policy f2 --trace yes` 复现。
+
 ## 2026-12-31 · HL-0003 · 拒绝三秒力参考
 
 - [记录](docs/hl/HL-0003.md) · [进度 #12](https://github.com/DapengFeng/HSIO/issues/12)。缓解 [#11](https://github.com/DapengFeng/HSIO/issues/11)，M 从 9050.420 降到 155.335 m，但仍有 [34 个漂移组 #6](https://github.com/DapengFeng/HSIO/issues/6)。真实加速结束两秒后只保留 0.874 m/s，未达到预先登记的 1.5 m/s，见 [#13](https://github.com/DapengFeng/HSIO/issues/13)。保留 B1。
