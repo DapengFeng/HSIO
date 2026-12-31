@@ -1,6 +1,7 @@
 // Copyright 2026 HSIO contributors
 #include "hsio/turn.hpp"
 
+#include <Eigen/LU>
 #include <cmath>
 
 #include "hsio/odometry.hpp"
@@ -9,15 +10,28 @@ namespace hsio::detail {
 
 const char* Turn::estimate(TurnEvidence* evidence, Vec* speed) const {
   const double power = covariance_.trace();
+  evidence->full_rank = false;
   evidence->coherence = power * variance_ > 1e-18
                             ? cross_.squaredNorm() / (power * variance_)
                             : 0.;
   if (age_ < 1.) return "turn_warmup";
   if (power <= 0.015 * 0.015) return "turn_unexcited";
   if (power + mean_gyro_.squaredNorm() >= 0.6 * 0.6) return "turn_rate";
-  if (covariance_.squaredNorm() <= 0.8 * power * power)
-    return "turn_mixed_axes";
   const double magnitude = mean_force_.norm();
+  // With one dominant turn axis, the speed parallel to it is not
+  // observable. Retain the original minimum-norm approximation.
+  Vec candidate = cross_ / power;
+  if (covariance_.squaredNorm() <= 0.8 * power * power) {
+    if (!compound_ || magnitude >= 0.25 * kGravity) return "turn_mixed_axes";
+    // For df = dw x u, the normal matrix is E[|dw|^2 I - dw dw'].
+    // Here lambda_max(C) <= sqrt(0.8) * power, so condition < 10.
+    const Eigen::Matrix3d normal =
+        power * Eigen::Matrix3d::Identity() - covariance_;
+    candidate = normal.inverse() * cross_;
+    evidence->full_rank = true;
+    evidence->coherence =
+        variance_ > 1e-18 ? candidate.dot(cross_) / variance_ : 0.;
+  }
   if (magnitude >= 0.75 * kGravity && magnitude <= 1.25 * kGravity) {
     // A changing tilt could otherwise turn gravity into a speed estimate.
     const Vec axis = mean_force_ / magnitude;
@@ -26,9 +40,6 @@ const char* Turn::estimate(TurnEvidence* evidence, Vec* speed) const {
     return "turn_gravity";
   }
   if (evidence->coherence <= 0.4) return "turn_incoherent";
-  // If f - mean(f) = (w - mean(w)) x u and u is perpendicular to
-  // a dominant turn axis, -E[dw x df] / E[|dw|^2] recovers u.
-  const Vec candidate = cross_ / power;
   if (candidate.squaredNorm() < 1. || candidate.squaredNorm() > 45. * 45.)
     return "turn_speed";
   *speed = candidate;

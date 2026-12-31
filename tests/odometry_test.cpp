@@ -237,7 +237,8 @@ void closedPath(Policy policy) {
       const auto& state = odom.state();
       if (i >= 22200 &&
           (policy == Policy::StableHistory || policy == Policy::TransportBias ||
-           policy == Policy::TurnCompensation))
+           policy == Policy::TurnCompensation ||
+           policy == Policy::CompoundTurn))
         check(state.velocity.norm() < 0.25,
               "renewed motion in last ten seconds of rest");
       if (i == 300) {
@@ -251,7 +252,8 @@ void closedPath(Policy policy) {
         if (i == 24200 &&
             (policy == Policy::StableHistory ||
              policy == Policy::TransportBias ||
-             policy == Policy::TurnCompensation) &&
+             policy == Policy::TurnCompensation ||
+             policy == Policy::CompoundTurn) &&
             bias == 0.08)
           check(state.pose.position.norm() < 87.05,
                 "gravity recovery increased drift at rest");
@@ -526,6 +528,41 @@ void levelBend(Policy policy) {
   }
 }
 
+void compoundTurn(Policy policy) {
+  const auto mounting = hsio::increment(Vector(-0.8, 1.4, 0.5));
+  for (double roll : {0., 0.02}) {
+    for (double v : {-20., 0., 20.}) {
+      Odometry vehicle(policy), rotated(policy), parallel(policy);
+      for (int i = 0; i <= 26000; ++i) {
+        const double u = std::acos(-1.) * (i - 200) / 800.;
+        Vector w = Vector::Zero();
+        if (i > 200 && i < 13000)
+          w = {roll * std::sin(3 * u), 0.03 * std::sin(2 * u),
+               0.04 * std::sin(u)};
+        const Vector expected = v * Vector::UnitX();
+        const Vector a = w.cross(expected);
+        vehicle.push({i * kStep, w, a});
+        rotated.push({i * kStep, mounting * w, mounting * a});
+        parallel.push({i * kStep, w, v * w});
+        check(parallel.state().turn.weight == 0.,
+              "parallel specific force is not centripetal");
+        if (v == 0.)
+          check(vehicle.state().velocity.isZero(1e-9),
+                "multi-axis rotation created translation");
+        if (i == 3200 || i == 12800 || i == 24000) {
+          const auto& s = vehicle.state();
+          const auto& r = rotated.state();
+          const Vector speed = s.pose.orientation.conjugate() * s.velocity;
+          const Vector other = r.pose.orientation.conjugate() * r.velocity;
+          check((speed - expected).norm() < 0.5, "mixed-axis turn lost speed");
+          check((mounting * speed - other).norm() < 1e-8,
+                "mixed-axis speed depends on mounting");
+        }
+      }
+    }
+  }
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -571,7 +608,8 @@ int main() {
          {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt,
           Policy::VelocityHistory, Policy::DirectionalMemory,
           Policy::ImpulseMemory, Policy::CoordinatedTurn, Policy::StableHistory,
-          Policy::TransportBias, Policy::TurnCompensation}) {
+          Policy::TransportBias, Policy::TurnCompensation,
+          Policy::CompoundTurn}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
@@ -581,24 +619,26 @@ int main() {
     tiltResponse(Policy::RecoverTilt);
     acceleratingTurn(Policy::RecoverTilt);
     disturbedStart(Policy::RecoverTilt);
-    for (auto policy :
-         {Policy::VelocityHistory, Policy::DirectionalMemory,
-          Policy::ImpulseMemory, Policy::CoordinatedTurn, Policy::StableHistory,
-          Policy::TransportBias, Policy::TurnCompensation}) {
+    for (auto policy : {Policy::VelocityHistory, Policy::DirectionalMemory,
+                        Policy::ImpulseMemory, Policy::CoordinatedTurn,
+                        Policy::StableHistory, Policy::TransportBias,
+                        Policy::TurnCompensation, Policy::CompoundTurn}) {
       tiltResponse(policy);
       acceleratingTurn(policy);
       disturbedStart(policy);
       verticalTransient(policy);
     }
-    for (auto policy : {Policy::DirectionalMemory, Policy::ImpulseMemory,
-                        Policy::CoordinatedTurn, Policy::StableHistory,
-                        Policy::TransportBias, Policy::TurnCompensation}) {
+    for (auto policy :
+         {Policy::DirectionalMemory, Policy::ImpulseMemory,
+          Policy::CoordinatedTurn, Policy::StableHistory, Policy::TransportBias,
+          Policy::TurnCompensation, Policy::CompoundTurn}) {
       closedPath(policy);
       vibratingLaunch(policy);
     }
     coastingAndBraking(Policy::ImpulseMemory);
-    for (auto policy : {Policy::CoordinatedTurn, Policy::StableHistory,
-                        Policy::TransportBias, Policy::TurnCompensation}) {
+    for (auto policy :
+         {Policy::CoordinatedTurn, Policy::StableHistory, Policy::TransportBias,
+          Policy::TurnCompensation, Policy::CompoundTurn}) {
       coastingAndBraking(policy);
       coordinatedTurn(policy);
       curveExit(policy);
@@ -606,13 +646,16 @@ int main() {
     }
     missingTurn(Policy::StableHistory);
     slowReversal(Policy::StableHistory);
-    for (auto policy : {Policy::TransportBias, Policy::TurnCompensation}) {
+    for (auto policy : {Policy::TransportBias, Policy::TurnCompensation,
+                        Policy::CompoundTurn}) {
       missingTurn(policy);
       slowReversal(policy);
       vibratingTilt(policy);
       synchronousYaw(policy);
     }
     levelBend(Policy::TurnCompensation);
+    levelBend(Policy::CompoundTurn);
+    compoundTurn(Policy::CompoundTurn);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
