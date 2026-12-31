@@ -236,7 +236,8 @@ void closedPath(Policy policy) {
       odom.push(x);
       const auto& state = odom.state();
       if (i >= 22200 &&
-          (policy == Policy::StableHistory || policy == Policy::TransportBias))
+          (policy == Policy::StableHistory || policy == Policy::TransportBias ||
+           policy == Policy::TurnCompensation))
         check(state.velocity.norm() < 0.25,
               "renewed motion in last ten seconds of rest");
       if (i == 300) {
@@ -249,7 +250,8 @@ void closedPath(Policy policy) {
               "unbounded drift in biased closed motion");
         if (i == 24200 &&
             (policy == Policy::StableHistory ||
-             policy == Policy::TransportBias) &&
+             policy == Policy::TransportBias ||
+             policy == Policy::TurnCompensation) &&
             bias == 0.08)
           check(state.pose.position.norm() < 87.05,
                 "gravity recovery increased drift at rest");
@@ -500,6 +502,30 @@ void synchronousYaw(Policy policy) {
   }
 }
 
+void levelBend(Policy policy) {
+  for (const double speed : {0., 12.}) {
+    for (const double peak : {-0.25, 0.25}) {
+      Odometry odometry(policy);
+      for (int i = 0; i <= 20000; ++i) {
+        auto x = still(i * kStep);
+        const double t = i / 200.;
+        const double w =
+            peak * std::clamp(0.5 * std::min(t - 51., 71. - t), 0., 1.);
+        x.gyro.z() = w;
+        x.force.y() = speed * w;
+        odometry.push(x);
+        const auto& state = odometry.state();
+        const Vector up = state.pose.orientation * Vector::UnitZ();
+        check(std::atan2(up.head<2>().norm(), up.z()) < 0.01,
+              "level turn invented tilt");
+        if (i == 12000)
+          check(std::abs(state.velocity.norm() - speed) < 0.1,
+                "lost coordinated turn speed");
+      }
+    }
+  }
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -545,7 +571,7 @@ int main() {
          {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt,
           Policy::VelocityHistory, Policy::DirectionalMemory,
           Policy::ImpulseMemory, Policy::CoordinatedTurn, Policy::StableHistory,
-          Policy::TransportBias}) {
+          Policy::TransportBias, Policy::TurnCompensation}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
@@ -555,9 +581,10 @@ int main() {
     tiltResponse(Policy::RecoverTilt);
     acceleratingTurn(Policy::RecoverTilt);
     disturbedStart(Policy::RecoverTilt);
-    for (auto policy : {Policy::VelocityHistory, Policy::DirectionalMemory,
-                        Policy::ImpulseMemory, Policy::CoordinatedTurn,
-                        Policy::StableHistory, Policy::TransportBias}) {
+    for (auto policy :
+         {Policy::VelocityHistory, Policy::DirectionalMemory,
+          Policy::ImpulseMemory, Policy::CoordinatedTurn, Policy::StableHistory,
+          Policy::TransportBias, Policy::TurnCompensation}) {
       tiltResponse(policy);
       acceleratingTurn(policy);
       disturbedStart(policy);
@@ -565,13 +592,13 @@ int main() {
     }
     for (auto policy : {Policy::DirectionalMemory, Policy::ImpulseMemory,
                         Policy::CoordinatedTurn, Policy::StableHistory,
-                        Policy::TransportBias}) {
+                        Policy::TransportBias, Policy::TurnCompensation}) {
       closedPath(policy);
       vibratingLaunch(policy);
     }
     coastingAndBraking(Policy::ImpulseMemory);
     for (auto policy : {Policy::CoordinatedTurn, Policy::StableHistory,
-                        Policy::TransportBias}) {
+                        Policy::TransportBias, Policy::TurnCompensation}) {
       coastingAndBraking(policy);
       coordinatedTurn(policy);
       curveExit(policy);
@@ -579,10 +606,13 @@ int main() {
     }
     missingTurn(Policy::StableHistory);
     slowReversal(Policy::StableHistory);
-    missingTurn(Policy::TransportBias);
-    slowReversal(Policy::TransportBias);
-    vibratingTilt(Policy::TransportBias);
-    synchronousYaw(Policy::TransportBias);
+    for (auto policy : {Policy::TransportBias, Policy::TurnCompensation}) {
+      missingTurn(policy);
+      slowReversal(policy);
+      vibratingTilt(policy);
+      synchronousYaw(policy);
+    }
+    levelBend(Policy::TurnCompensation);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

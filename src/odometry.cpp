@@ -10,8 +10,12 @@ namespace {
 
 constexpr double kReferenceTime = 10.;  // seconds
 
+bool usesBias(Policy policy) {
+  return policy == Policy::TransportBias || policy == Policy::TurnCompensation;
+}
+
 bool stableHistory(Policy policy) {
-  return policy == Policy::StableHistory || policy == Policy::TransportBias;
+  return policy == Policy::StableHistory || usesBias(policy);
 }
 
 bool usesTurn(Policy policy) {
@@ -199,8 +203,17 @@ void Odometry::propagate(const Sample& sample) {
   const Vector angle = 0.5 * dt * (previous_.gyro + sample.gyro);
   auto& pose = state_.pose;
   Vector step_angle = angle;
-  if (policy_ == Policy::TransportBias) {
-    state_.gyro_bias = bias_.update(previous_.force, sample.force, angle, dt);
+  const bool turn = usesTurn(policy_);
+  if (turn) turn_.update(sample.gyro, sample.force, angle, dt, &state_.turn);
+  if (usesBias(policy_)) {
+    // The turn model consumes raw samples only. Its velocity already
+    // includes the acquisition/release weight. Do not subtract this
+    // acceleration from the actual inertial propagation.
+    const Vector previous_force = previous_.force - state_.centripetal;
+    if (policy_ == Policy::TurnCompensation)
+      state_.centripetal = sample.gyro.cross(state_.turn.body);
+    state_.gyro_bias = bias_.update(
+        previous_force, sample.force - state_.centripetal, angle, dt);
     step_angle -= dt * state_.gyro_bias;
   }
   const Rotation half = increment(step_angle * 0.5);
@@ -210,7 +223,6 @@ void Odometry::propagate(const Sample& sample) {
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
   const bool quiet = stableHistory(policy_);
-  const bool turn = usesTurn(policy_);
   const bool impulse = turn || policy_ == Policy::ImpulseMemory;
   const bool mix = impulse || policy_ == Policy::DirectionalMemory;
   const bool history = mix || policy_ == Policy::VelocityHistory;
@@ -246,7 +258,6 @@ void Odometry::propagate(const Sample& sample) {
         prior_velocity_ = state_.velocity;
       }
       if (turn) {
-        turn_.update(sample.gyro, sample.force, angle, dt, &state_.turn);
         state_.velocity = (1. - state_.turn.weight) * prior_velocity_ +
                           pose.orientation * state_.turn.body;
       }

@@ -76,7 +76,8 @@ std::string replay(
            "cross_variance,short_weight,impulse_active,"
            "turn_weight,turn_coherence,turn_vx,turn_vy,turn_vz,turn_reason,"
            "tilt_recovery,history_excess_mps,history_limited,"
-           "gyro_bias_x,gyro_bias_y,gyro_bias_z\n";
+           "gyro_bias_x,gyro_bias_y,gyro_bias_z,"
+           "centripetal_x,centripetal_y,centripetal_z\n";
   }
 
   std::vector<Span> spans;
@@ -157,6 +158,7 @@ std::string replay(
       *diagnostics << ',' << s.turn.reason << ',' << s.tilt_recovery << ','
                    << s.history_excess << ',' << s.history_limited;
       for (int j = 0; j < 3; ++j) *diagnostics << ',' << s.gyro_bias[j];
+      for (int j = 0; j < 3; ++j) *diagnostics << ',' << s.centripetal[j];
       *diagnostics << '\n';
     }
     // Only the evaluator's display grid is interpolated. The state above is

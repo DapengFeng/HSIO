@@ -42,7 +42,8 @@ enum class Policy {
   ImpulseMemory,
   CoordinatedTurn,
   StableHistory,
-  TransportBias
+  TransportBias,
+  TurnCompensation
 };
 
 struct PolicyChoice {
@@ -61,7 +62,8 @@ inline constexpr PolicyChoice kPolicyChoices[]{
     {"p1",     Policy::ImpulseMemory},
     kDefaultPolicy,
     {"d2",     Policy::StableHistory},
-    {"g2",     Policy::TransportBias}
+    {"g2",     Policy::TransportBias},
+    {"g3",  Policy::TurnCompensation}
 };
 
 std::optional<Policy> parsePolicy(std::string_view name);
@@ -70,7 +72,8 @@ enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 struct State {
   Pose pose;
   detail::TurnEvidence turn;
-  Vector gyro_bias = Vector::Zero();  // applied, rad/s, sensor axes
+  Vector gyro_bias = Vector::Zero();    // applied, rad/s, sensor axes
+  Vector centripetal = Vector::Zero();  // removed before bias fit, m/s^2
   bool impulse_active = false;
   const char* impulse_event = "";         // static event names only
   Vector unconstrained = Vector::Zero();  // velocity before attenuation
