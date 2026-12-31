@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0008 · 接受同向速度衰减，记录长期代价
+
+- [记录](docs/hl/HL-0008.md) · [进度 #24](https://github.com/DapengFeng/HSIO/issues/24)。训练 M 从 250.296 降至 64.206 m，11/11 来源改善。缓解 [#23](https://github.com/DapengFeng/HSIO/issues/23)，仍有 [30 个组 #6](https://github.com/DapengFeng/HSIO/issues/6) 不及静止对照。长匀速反例仅剩 0.201 m/s，见 [#25](https://github.com/DapengFeng/HSIO/issues/25)。
+
 ## 2026-12-31 · HL-0007 · 接受倾角恢复余量
 
 - [记录](docs/hl/HL-0007.md) · [进度 #21](https://github.com/DapengFeng/HSIO/issues/21)。M 从 274.628 降至 250.296 m。[启动后限幅 #20](https://github.com/DapengFeng/HSIO/issues/20) 在末十秒由 2000 次降至零。更正 [限幅测试 #22](https://github.com/DapengFeng/HSIO/issues/22)，记录 [漂移 #6](https://github.com/DapengFeng/HSIO/issues/6)、[偏置 #15](https://github.com/DapengFeng/HSIO/issues/15)、[转动副作用 #18](https://github.com/DapengFeng/HSIO/issues/18) 与 [速度残留 #23](https://github.com/DapengFeng/HSIO/issues/23)。
