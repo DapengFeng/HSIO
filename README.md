@@ -10,6 +10,7 @@
 | --- | --- |
 | 接手当前工作，确认可做与不可做的事 | [AGENTS.md](AGENTS.md) |
 | 在 Pixi 内构建、回放、评分和配对比较 | [运行指南](docs/RUNNING.md) |
+| 接入 ROS 1 Noetic 或 ROS 2 Jazzy，核对时间、坐标与输出 | [ROS 节点与回环测试](docs/ROS.md) |
 | 理解状态、规则、观测边界和工程接口 | [Heuristic System 设计](docs/HEURISTIC_SYSTEM.md) |
 | 查本地数据缺口、划分、指标和泛化判据 | [TIO 数据与评测](docs/TIO_EVALUATION.md) |
 | 将每个失败转为 GitHub Issue，做下一轮改进 | [HL 工作流](docs/HL_WORKFLOW.md) · [Issue 表单](.github/ISSUE_TEMPLATE/hl-failure.yml) |
