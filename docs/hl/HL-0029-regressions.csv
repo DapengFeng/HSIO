@@ -1,0 +1,17 @@
+case,source,sequence,n10,g3_m,r1_m,g3_deg,r1_deg,flag
+HL-0029-F034,Hilti,uzh_tracking_area_run2,78,5.20944,7.97153,2.45733,2.45733,T
+HL-0029-F035,Hilti-Oxford,exp14_basement_2_imu,17,3.12843,3.29179,0.79947,0.79947,T
+HL-0029-F036,Hilti-Oxford,exp18_corridor_lower_gallery_2_imu,29,2.44808,3.40279,0.754271,0.754271,T
+HL-0029-F037,IDOL,stencil_building2_unknown_0,643,10.6248,11.1861,2.98205,2.98205,T
+HL-0029-F038,IDOL,stencil_building2_unknown_2,597,10.963,11.591,2.95222,2.95222,T
+HL-0029-F039,UZH_FPV,indoor_45_12_davis_with_gt,30,12.9133,14.0125,10.639,10.639,T
+HL-0029-F040,UZH_FPV,indoor_45_14_davis_with_gt,27,11.6943,12.8201,16.3371,16.3371,T
+HL-0029-F041,UZH_FPV,indoor_45_9_davis_with_gt,11,9.76026,11.1239,12.3252,12.3252,T
+HL-0029-F042,UZH_FPV,indoor_forward_10_davis_with_gt,20,7.10264,8.10321,11.5677,11.5677,T
+HL-0029-F043,UZH_FPV,indoor_forward_3_davis_with_gt,39,10.4815,11.5087,16.8839,16.8839,T
+HL-0029-F044,UZH_FPV,indoor_forward_5_davis_with_gt,9,9.62288,13.0719,7.56737,7.56737,T
+HL-0029-F045,UZH_FPV,indoor_forward_6_davis_with_gt,20,13.4118,14.6374,13.4618,13.4618,T
+HL-0029-F046,UZH_FPV,indoor_forward_7_davis_with_gt,57,7.37672,8.38784,8.01999,8.01999,T
+HL-0029-F047,UZH_FPV,outdoor_forward_1_davis_with_gt,32,22.301,25.2989,27.743,27.743,T
+HL-0029-F048,UZH_FPV,outdoor_forward_3_davis_with_gt,75,18.0823,19.7255,20.3854,20.3854,T
+HL-0029-F049,UZH_FPV,outdoor_forward_5_davis_with_gt,8,47.9036,55.5003,23.07,23.07,T

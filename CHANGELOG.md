@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0029 · 大转动时的短行程改善伴随长行程损失
+
+- [记录](docs/hl/HL-0029.md) · [进度 #70](https://github.com/DapengFeng/HSIO/issues/70)。拒绝 [r1](https://github.com/DapengFeng/HSIO/issues/71)，M 21.492→21.268 m。27 组改善，[半米往返](https://github.com/DapengFeng/HSIO/issues/69) 闭合 RMS 降至 0.042 m 内，但 Hilti 和 UZH_FPV 退化。
+
 ## 2026-12-31 · HL-0028 · 保留旧偏置仍有平移风险
 
 - [记录](docs/hl/HL-0028.md) · [进度 #68](https://github.com/DapengFeng/HSIO/issues/68)。拒绝 [g6](https://github.com/DapengFeng/HSIO/issues/67)。持续偏航恢复，TUM-VI 平移仍增加 5.87%，M 21.492→21.545 m。新增 [#69](https://github.com/DapengFeng/HSIO/issues/69) 记录摆动下的位移风险。
