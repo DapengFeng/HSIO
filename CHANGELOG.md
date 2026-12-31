@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0016 · 保留有局部重力参照的转弯速度
+
+- [记录](docs/hl/HL-0016.md) · [进度 #45](https://github.com/DapengFeng/HSIO/issues/45)。c3 通过 [#44](https://github.com/DapengFeng/HSIO/issues/44) 的定向修复，M 32.279 → 23.800 m，仍只有 4/11 来源改善。处理 [#39](https://github.com/DapengFeng/HSIO/issues/39)、[#41](https://github.com/DapengFeng/HSIO/issues/41)、[#42](https://github.com/DapengFeng/HSIO/issues/42) 的反例，另有 [#6](https://github.com/DapengFeng/HSIO/issues/6)、[#7](https://github.com/DapengFeng/HSIO/issues/7)、[#30](https://github.com/DapengFeng/HSIO/issues/30)、[#33](https://github.com/DapengFeng/HSIO/issues/33) 风险。
+
 ## 2026-12-31 · HL-0015 · 长直行恢复，拒绝持续假倒行
 
 - [记录](docs/hl/HL-0015.md) · [进度 #43](https://github.com/DapengFeng/HSIO/issues/43)。c2 使 M 从 32.279 降至 26.216 m，缓解 [#42](https://github.com/DapengFeng/HSIO/issues/42) 和 [#41](https://github.com/DapengFeng/HSIO/issues/41)。但受扰起步后出现假倒行 [#44](https://github.com/DapengFeng/HSIO/issues/44)，不采用。继续跟踪 [#6](https://github.com/DapengFeng/HSIO/issues/6)、[#7](https://github.com/DapengFeng/HSIO/issues/7)、[#30](https://github.com/DapengFeng/HSIO/issues/30) 和 [#33](https://github.com/DapengFeng/HSIO/issues/33)。

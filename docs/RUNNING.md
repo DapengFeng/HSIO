@@ -37,6 +37,8 @@ pixi run --locked -e core compare --baseline "$run/b0/metrics" --candidate "$run
 
 `p1` 在 v3 上确认有前后比力参考的低转动脉冲，保留速度增量。events.csv 记录 pulse_start、pulse_confirm、pulse_rotation、pulse_timeout、pulse_inconsistent。原生诊断的 impulse_active 表示当前由脉冲记忆提供速度。它不保证初速度正确。退回 v3 时可能出现跳变。试验见 [HL-0013](hl/HL-0013.md)。
 
+`c3` 在 p1 上利用机体系角速度与比力变化恢复转弯时的速度。转轴充分稳定时用其方向建立局部竖向，在冲突、超速或大转动时退出。turn_vx、turn_vy、turn_vz 是已乘 turn_weight 的机体速度分量，turn_coherence 是关于向心加速度的一致性诊断，turn_reason 表示转弯观测、保持或拒绝的依据。不能据此认为所有运动都服从车体运动学。c1 与 c2 可分别检出 `327b0d7` 和 `617769c`。已知风险与消融见 [HL-0016](hl/HL-0016.md)。
+
 ROS 1 Noetic 与 ROS 2 Jazzy 使用相同的逐帧入口。[节点配置与回环测试](ROS.md) 包含从原始时间戳到消息的核对命令。
 
 ## 参考协议
