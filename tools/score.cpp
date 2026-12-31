@@ -123,11 +123,48 @@ std::map<Time, Pose> readPrediction(const std::string& prefix,
   return result;
 }
 
+struct Components {
+  double reference;
+  double estimate;
+  double length_error;
+  double direction_error;
+  double dot;
+};
+
+Vector displacement(const Pose& from, const Pose& to) {
+  return from.orientation.conjugate() * (to.position - from.position);
+}
+
+Components decompose(const Pair& from, const Pair& to, double evo_error) {
+  // The two displacements must each use their own initial sensor frame.
+  const Vector truth = displacement(from.reference, to.reference);
+  const Vector prediction = displacement(from.estimate, to.estimate);
+  const double r = truth.norm();
+  const double e = prediction.norm();
+  // The chord length avoids cancellation near zero angular separation.
+  const double direction =
+      r > 0. && e > 0.
+          ? std::sqrt(r) * std::sqrt(e) * (truth / r - prediction / e).norm()
+          : 0.;
+  const double scale =
+      std::max({from.reference.position.norm(), from.estimate.position.norm(),
+                to.reference.position.norm(), to.estimate.position.norm()});
+  const double delta = std::abs(std::hypot(e - r, direction) - evo_error);
+  if (!std::isfinite(delta) || delta > 1e-8 + 1e-12 * scale)
+    throw std::runtime_error("relative displacement disagrees with evo");
+  return {r, e, e - r, direction, truth.dot(prediction)};
+}
+
+struct WindowLog {
+  std::ostream& metrics;
+  std::ostream& components;
+};
+
 void evaluateChunk(const std::vector<Pair>& chunk,
                    const Record& record,
                    const fs::path& export_dir,
                    size_t part,
-                   std::ostream* detail,
+                   WindowLog log,
                    Stats* stats) {
   if (chunk.size() < 2) return;
   const auto prefix = (export_dir / record.source / record.sequence).string() +
@@ -149,8 +186,13 @@ void evaluateChunk(const std::vector<Pair>& chunk,
             magnitudeDifference(chunk[k], chunk[k + 1]));
       metric.meters.add(errors.translation[k]);
       metric.degrees.add(errors.degrees[k]);
-      *detail << record.id() << ',' << chunk[k].time << ',' << h << ','
-              << errors.translation[k] << ',' << errors.degrees[k] << '\n';
+      log.metrics << record.id() << ',' << chunk[k].time << ',' << h << ','
+                  << errors.translation[k] << ',' << errors.degrees[k] << '\n';
+      const auto c = decompose(chunk[k], chunk[k + h], errors.translation[k]);
+      log.components << record.id() << ',' << chunk[k].time << ',' << h << ','
+                     << c.reference << ',' << c.estimate << ','
+                     << c.length_error << ',' << c.direction_error << ','
+                     << c.dot << '\n';
     }
   }
 }
@@ -159,7 +201,7 @@ Stats score(const fs::path& root,
             const fs::path& replay,
             const Record& record,
             const fs::path& out,
-            std::ostream* detail,
+            WindowLog log,
             bool checked) {
   Stats stats;
   const auto prefix = (replay / record.source / record.sequence).string();
@@ -195,7 +237,7 @@ Stats score(const fs::path& root,
     int eligible = 0;
     auto flush = [&]() {
       if (chunk.size() > 1)
-        evaluateChunk(chunk, record, out / "pairs", part++, detail, &stats);
+        evaluateChunk(chunk, record, out / "pairs", part++, log, &stats);
       chunk.clear();
     };
     for (Time t = span.first + io::kGridStart; t <= span.last; t += kSecond) {
@@ -230,7 +272,38 @@ Stats score(const fs::path& root,
   return stats;
 }
 
+void checkDisplacements() {
+  Pair from{};
+  from.reference.position = Vector{7., -8., 11.};
+  from.estimate.position = Vector{-4., -2., 12.};
+  from.reference.orientation = increment(Vector{0., 1., -0.2});
+  from.estimate.orientation = increment(Vector{0.8, 0.4, 0.});
+  Pair to = from;
+  to.time = kSecond;
+  to.reference.position += from.reference.orientation * Vector::UnitX();
+  auto test = [&](const Vector& offset, double length, double direction) {
+    to.estimate.position =
+        from.estimate.position + from.estimate.orientation * offset;
+    const auto error = relative({from, to}, 1).translation.front();
+    const auto c = decompose(from, to, error);
+    if (std::abs(c.length_error - length) > 1e-10 ||
+        std::abs(c.direction_error - direction) > 1e-10 ||
+        std::abs(c.dot - offset.x()) > 1e-10)
+      throw std::runtime_error("displacement components regression");
+  };
+  test(Vector::Zero(), -1., 0.);
+  test({0.5, std::sqrt(0.75), 0.}, 0., 1.);
+  test(-Vector::UnitX(), 0., 2.);
+  test(1.5 * Vector::UnitX(), 0.5, 0.);
+  to.reference = from.reference;
+  const auto error = relative({from, to}, 1).translation.front();
+  const auto c = decompose(from, to, error);
+  if (std::abs(c.length_error - 1.5) > 1e-10 || c.direction_error != 0.)
+    throw std::runtime_error("stationary reference regression");
+}
+
 void selfTest() {
+  checkDisplacements();
   std::vector<Pair> pairs;
   for (int i = 0; i < 40; ++i) {
     Pose ref;
@@ -274,6 +347,9 @@ void run(io::Args args) {
              "magnitude_rmse_deg,world_force_mean_norm_mps2\n";
   auto detail = io::output(out / "windows.csv");
   detail << "source,sequence,start_ns,seconds,translation_m,rotation_deg\n";
+  auto components = io::output(out / "components.csv");
+  components << "source,sequence,start_ns,seconds,reference_m,estimate_m,"
+                "length_error_m,direction_error_m,dot_m2\n";
   summary << "split,policy,source,sequence,group,imu_sha256,gt_sha256,grid,"
              "expected,paired,invalid_gt,late_gt,gt_breaks,ape_m,endpoint_m";
   for (const int h : kWindows)
@@ -288,8 +364,8 @@ void run(io::Args args) {
       throw std::runtime_error("invalid sealed index");
     io::validateSplit(v[0]);
     const Record r{v[0], v[1], v[2], v[3], v[4], v[5], v[6]};
-    const auto stats =
-        score(root, replay, r, out, &detail, protocol == "checked");
+    const auto stats = score(root, replay, r, out, {detail, components},
+                             protocol == "checked");
     quality << r.id() << ',' << protocol << ',' << stats.ties << ','
             << stats.conflicts << ',' << stats.rpe[0].degrees.count << ','
             << stats.rpe[0].degrees.rms() << ',' << stats.angle_difference.rms()
@@ -311,6 +387,7 @@ void run(io::Args args) {
   if (!n) throw std::runtime_error("empty index");
   summary.close();
   detail.close();
+  components.close();
   quality.close();
   fs::rename(out / "summary.csv.tmp", out / "summary.csv");
   std::cout << "evo " << evoVersion() << ": " << n << " sequences, " << count
