@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0027 · 拒绝在持续偏航时衰减偏置
+
+- [记录](docs/hl/HL-0027.md) · [进度 #66](https://github.com/DapengFeng/HSIO/issues/66)。拒绝 [g5](https://github.com/DapengFeng/HSIO/issues/65)。水平绕圈和 TUM-VI 旋转改善，但 EuRoC 与 UZH_RPG_DAVIS 平移超限，M 21.492→21.711 m。保留 g3。
+
 ## 2026-12-31 · HL-0026 · 拒绝长历史伪 Huber 更新
 
 - [记录](docs/hl/HL-0026.md) · [进度 #64](https://github.com/DapengFeng/HSIO/issues/64)。按 [#63](https://github.com/DapengFeng/HSIO/issues/63) 试验 g4 的非神经网络梯度更新，脉冲回归通过。M 21.492→21.616 m，[TUM-VI 平移](https://github.com/DapengFeng/HSIO/issues/59) 超限且[旋转退化](https://github.com/DapengFeng/HSIO/issues/18)，保留 g3。
