@@ -137,7 +137,8 @@ void tiltResponse(Policy policy) {
     roll.push(x);
     yaw.push({i * kStep, 0.02 * Vector::UnitZ(), kGravity * Vector::UnitZ()});
     const auto& s = bias.state();
-    check(s.tilt_applied <= s.tilt_requested && s.tilt_applied <= 0.0001000001,
+    const double bound = policy == Policy::BoundedTilt ? 0.0001 : 0.0002;
+    check(s.tilt_applied <= s.tilt_requested && s.tilt_applied <= bound + 1e-10,
           "exceeded tilt budget");
   }
   check(bias.state().pose.position.norm() < 100.,
@@ -173,6 +174,31 @@ void acceleratingTurn(Policy policy) {
     }
     const auto& v = odometry.state().velocity;
     check(v.x() > 1.5 && v.tail<2>().norm() < 0.05, "lost moving coast");
+  }
+}
+
+void disturbedStart(Policy policy) {
+  for (const double spike : {0., 3.}) {
+    Odometry odometry(policy);
+    int clipped = 0;
+    for (int i = 0; i <= 24000; ++i) {
+      auto x = still(i * kStep);
+      x.gyro.x() = 0.05;
+      if (i <= 200) x.force.x() = spike;
+      odometry.push(x);
+      const auto& s = odometry.state();
+      check(
+          s.tilt_applied <= s.tilt_requested && s.tilt_applied <= 0.0005000001,
+          "recovery exceeded twice the turn");
+      if (i > 22000 && s.tilt_requested > s.tilt_applied + 1e-8) ++clipped;
+    }
+    const auto& p = odometry.state().pose;
+    const Vector up = p.orientation * Vector::UnitZ();
+    check(std::atan2(up.head<2>().norm(), up.z()) < 0.04,
+          "tilt did not recover");
+    check(p.position.head<2>().norm() < (spike == 0. ? 280.35 : 1000.),
+          "startup disturbance caused sustained drift");
+    if (spike != 0.) check(clipped < 200, "still clipped after 110 seconds");
   }
 }
 
@@ -217,13 +243,17 @@ int main() {
   try {
     initialization();
     motion();
-    for (auto policy : {Policy::ForceReference, Policy::BoundedTilt}) {
+    for (auto policy :
+         {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
     }
     tiltResponse(Policy::BoundedTilt);
     acceleratingTurn(Policy::BoundedTilt);
+    tiltResponse(Policy::RecoverTilt);
+    acceleratingTurn(Policy::RecoverTilt);
+    disturbedStart(Policy::RecoverTilt);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

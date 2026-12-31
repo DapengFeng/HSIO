@@ -27,7 +27,7 @@ struct Pose {
   Rotation orientation = Rotation::Identity();  // sensor to local odom
 };
 
-enum class Policy { Hold, Strapdown, ForceReference, BoundedTilt };
+enum class Policy { Hold, Strapdown, ForceReference, BoundedTilt, RecoverTilt };
 std::optional<Policy> parsePolicy(std::string_view name);
 enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 

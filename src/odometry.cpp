@@ -12,6 +12,7 @@ namespace {
 Rotation tiltStep(const Vector& observed,
                   const Vector& turn,
                   double dt,
+                  double limit,
                   State* state) {
   const double norm = observed.norm();
   const double mismatch = std::abs(norm - state->force_reference.norm());
@@ -24,7 +25,8 @@ Rotation tiltStep(const Vector& observed,
   if (trust == 0. || length < 1e-12) return Rotation::Identity();
   const double angle = std::atan2(length, observed.z());
   state->tilt_requested = -std::expm1(-dt / 0.5) * angle * trust;
-  state->tilt_applied = std::min(state->tilt_requested, turn.head<2>().norm());
+  state->tilt_applied =
+      std::min(state->tilt_requested, limit * turn.head<2>().norm());
   return increment((0.5 * state->tilt_applied / length) * axis);
 }
 
@@ -35,6 +37,7 @@ std::optional<Policy> parsePolicy(std::string_view name) {
   if (name == "b1") return Policy::Strapdown;
   if (name == "f2") return Policy::ForceReference;
   if (name == "t2") return Policy::BoundedTilt;
+  if (name == "t3") return Policy::RecoverTilt;
   return {};
 }
 
@@ -86,7 +89,7 @@ Event Odometry::push(const Sample& sample) {
         state_.pose.orientation =
             Rotation::FromTwoVectors(mean_force_, Vector::UnitZ()).normalized();
       }
-      if (policy_ == Policy::ForceReference || policy_ == Policy::BoundedTilt) {
+      if (policy_ != Policy::Hold && policy_ != Policy::Strapdown) {
         state_.force_reference = state_.pose.orientation * mean_force_;
       }
       state_.ready = true;
@@ -108,13 +111,14 @@ void Odometry::propagate(const Sample& sample) {
   Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
-  if (policy_ == Policy::BoundedTilt) {
-    const auto step =
-        tiltStep(pose.orientation * sample.force, mid * angle, dt, &state_);
+  if (policy_ == Policy::BoundedTilt || policy_ == Policy::RecoverTilt) {
+    const double limit = policy_ == Policy::RecoverTilt ? 2. : 1.;
+    const auto step = tiltStep(pose.orientation * sample.force, mid * angle, dt,
+                               limit, &state_);
     pose.orientation = (step * step * pose.orientation).normalized();
     force = step * force;
   }
-  if (policy_ == Policy::ForceReference || policy_ == Policy::BoundedTilt) {
+  if (policy_ != Policy::Strapdown) {
     // Estimate the slow part of the observed force in the gyro frame.
     // Hold the midpoint force for dt and integrate the residual exactly.
     // A real sustained acceleration can also enter this reference.

@@ -185,7 +185,7 @@ void run(Args args) {
   if (trace != "yes" && trace != "no")
     throw std::runtime_error("expected --trace yes or no");
   const auto policy = parsePolicy(mode);
-  if (!policy) throw std::runtime_error("expected --policy b0, b1, f2 or t2");
+  if (!policy) throw std::runtime_error("unknown policy: " + mode);
   const auto jobs = discover(root / splitName, source, name);
   std::vector<Result> results(jobs.size());
   std::atomic<size_t> next{0};
@@ -227,7 +227,7 @@ int main(int argc, char** argv) {
   } catch (const std::exception& e) {
     std::cerr
         << "replay: " << e.what() << '\n'
-        << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2] [--jobs N] "
+        << "usage: hsio_replay --out DIR [--policy b0|b1|f2|t2|t3] [--jobs N] "
            "[--root DIR] [--split train] [--source NAME] "
            "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
     return 1;
