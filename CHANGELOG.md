@@ -2,6 +2,11 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0002 · 接受参考时刻校验
+
+- [记录](docs/hl/HL-0002.md) · [进度 #9](https://github.com/DapengFeng/HSIO/issues/9)。保留严格得分，解决 [#5](https://github.com/DapengFeng/HSIO/issues/5) 的一条记录。增加 78 个窗口，11 个来源共 125087 个窗口，B0 与 B1 分别为 28.986 与 9050.420 m。分母变化不代表精度提升。
+- 复核 [#6 漂移](https://github.com/DapengFeng/HSIO/issues/6)、[#7 坐标](https://github.com/DapengFeng/HSIO/issues/7)。新建 [#10 编译异常](https://github.com/DapengFeng/HSIO/issues/10)、[#11 加速度语义](https://github.com/DapengFeng/HSIO/issues/11)。
+
 ## 2026-12-31 · HL-0001 · 接受基线工程，拒绝把纯传播作为精度方案
 
 - [轮次记录](docs/hl/HL-0001.md) · [进度 #1](https://github.com/DapengFeng/HSIO/issues/1)。增加 C++17 纯惯性与静止对照、独立回放、evo 评测、分组统计和 Pixi 锁文件。train 共 277 文件，初版严格协议 125009 个 10 s 窗口，10 个有分数的来源。B1 平移宏平均 9945.593 m，B0 为 31.072 m。
