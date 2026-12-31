@@ -16,6 +16,7 @@
 
 #include "tools/evo.hpp"
 #include "tools/io.hpp"
+#include "tools/reference.hpp"
 
 namespace hsio::evaluation {
 namespace {
@@ -46,6 +47,9 @@ struct Stats {
   Sum ape;
   double endpoint = kMissing;
   size_t invalid_gt = 0, late_gt = 0, gt_breaks = 0;
+  size_t ties = 0, conflicts = 0;
+  Sum angle_difference;
+  double mean_world_force = kMissing;
   size_t expected = 0, paired = 0, grid = 0;
   std::string hash = "-";
 };
@@ -66,54 +70,34 @@ std::string group(const std::string& source, const std::string& name) {
   return name.substr(0, name.find("_part_"));
 }
 
-struct Reference {
-  std::vector<TimedPose> poses;
-  std::vector<size_t> segments;
-
-  void load(const fs::path& file, Stats* stats) {
-    if (!fs::exists(file)) return;
-    stats->hash = io::digest(file);
-    auto in = io::input(file);
-    std::string line;
-    bool broken = false;
-    while (std::getline(in, line)) {
-      TimedPose p;
-      if (!io::readPose(line, &p)) {
-        ++stats->invalid_gt;
-        broken = true;
-        continue;
-      }
-      if (!poses.empty() && poses.back().time >= p.time) {
-        ++stats->late_gt;
-        broken = true;
-        continue;
-      }
-      if (!poses.empty() &&
-          (broken || p.time - poses.back().time > io::kRefGap))
-        ++stats->gt_breaks;
-      broken = false;
-      poses.push_back(p);
-      segments.push_back(stats->gt_breaks);
-    }
+// Evaluate the raw angular increment and gravity consistency only after
+// the complete B1 trace has been sealed. Neither statistic affects scoring.
+double gravityCheck(const fs::path& file, const Reference& ref) {
+  auto input = io::input(file);
+  std::string line;
+  Time last = -kSecond;
+  size_t used = 0;
+  Vector sum = Vector::Zero();
+  while (std::getline(input, line)) {
+    Sample sample;
+    Pose pose;
+    if (!io::readSample(line, &sample) || sample.time - last < kSecond / 20)
+      continue;
+    last = sample.time;
+    if (!ref.at(sample.time, &pose)) continue;
+    sum += pose.orientation * sample.force;
+    ++used;
   }
+  return used ? sum.norm() / used : kMissing;
+}
 
-  std::optional<size_t> at(Time t, Pose* value) const {
-    const auto it =
-        std::lower_bound(poses.begin(), poses.end(), t,
-                         [](const TimedPose& a, Time b) { return a.time < b; });
-    if (it == poses.end()) return {};
-    const auto i = static_cast<size_t>(it - poses.begin());
-    if (it->time == t) {
-      *value = it->pose;
-      return segments[i];
-    }
-    if (i == 0 || segments[i - 1] != segments[i]) return {};
-    const auto& a = poses[i - 1];
-    const double u = static_cast<double>(t - a.time) / (it->time - a.time);
-    *value = interpolate(a.pose, it->pose, u);
-    return segments[i];
-  }
-};
+double magnitudeDifference(const Pair& a, const Pair& b) {
+  const double measured =
+      a.estimate.orientation.angularDistance(b.estimate.orientation);
+  const double expected =
+      a.reference.orientation.angularDistance(b.reference.orientation);
+  return (measured - expected) * 180. / std::acos(-1.);
+}
 
 struct Record {
   std::string split, policy, source, sequence;
@@ -160,6 +144,9 @@ void evaluateChunk(const std::vector<Pair>& chunk,
     auto& metric = stats->rpe[i];
     const auto errors = relative(chunk, h);
     for (size_t k = 0; k < errors.translation.size(); ++k) {
+      if (h == 1 && record.policy == "b1")
+        stats->angle_difference.add(
+            magnitudeDifference(chunk[k], chunk[k + 1]));
       metric.meters.add(errors.translation[k]);
       metric.degrees.add(errors.degrees[k]);
       *detail << record.id() << ',' << chunk[k].time << ',' << h << ','
@@ -172,14 +159,31 @@ Stats score(const fs::path& root,
             const fs::path& replay,
             const Record& record,
             const fs::path& out,
-            std::ostream* detail) {
+            std::ostream* detail,
+            bool checked) {
   Stats stats;
   const auto prefix = (replay / record.source / record.sequence).string();
   const auto prediction = readPrediction(prefix, record);
   Reference reference;
-  reference.load(
-      root / record.split / record.source / "gt" / (record.sequence + ".txt"),
-      &stats);
+  const auto source = root / record.split / record.source;
+  const auto file = record.sequence + ".txt";
+  const auto gt = source / "gt" / file;
+  if (fs::exists(gt)) {
+    stats.hash = io::digest(gt);
+    auto in = io::input(gt);
+    reference.read(&in, checked);
+    stats.invalid_gt = reference.invalid;
+    stats.late_gt = reference.late;
+    stats.gt_breaks = reference.breaks;
+    stats.ties = reference.coalesced;
+    stats.conflicts = reference.conflicts;
+    if (record.policy == "b1") {
+      const auto imu = source / "imu" / file;
+      if (io::digest(imu) != record.imu_hash)
+        throw std::runtime_error("B1 audit input changed");
+      stats.mean_world_force = gravityCheck(imu, reference);
+    }
+  }
   auto spans = io::input(prefix + ".spans");
   io::Span span{};
   size_t part = 0;
@@ -257,11 +261,17 @@ void run(io::Args args) {
   const auto root = args.root();
   const fs::path replay = args.take("replay");
   const fs::path out = args.take("out");
+  const auto protocol = args.take("reference", "checked");
+  if (protocol != "strict" && protocol != "checked")
+    throw std::runtime_error("--reference expects strict or checked");
   args.finish();
   if (replay.empty()) throw std::runtime_error("missing --replay");
   io::outsideDataset(root, out);
   auto in = io::input(replay / "index.csv");
   auto summary = io::output(out / "summary.csv.tmp");
+  auto quality = io::output(out / "quality.csv");
+  quality << "source,sequence,reference,merged,conflicts,n1,r1_deg,"
+             "magnitude_rmse_deg,world_force_mean_norm_mps2\n";
   auto detail = io::output(out / "windows.csv");
   detail << "source,sequence,start_ns,seconds,translation_m,rotation_deg\n";
   summary << "split,policy,source,sequence,group,imu_sha256,gt_sha256,grid,"
@@ -278,7 +288,12 @@ void run(io::Args args) {
       throw std::runtime_error("invalid sealed index");
     io::validateSplit(v[0]);
     const Record r{v[0], v[1], v[2], v[3], v[4], v[5], v[6]};
-    const auto stats = score(root, replay, r, out, &detail);
+    const auto stats =
+        score(root, replay, r, out, &detail, protocol == "checked");
+    quality << r.id() << ',' << protocol << ',' << stats.ties << ','
+            << stats.conflicts << ',' << stats.rpe[0].degrees.count << ','
+            << stats.rpe[0].degrees.rms() << ',' << stats.angle_difference.rms()
+            << ',' << stats.mean_world_force << '\n';
     summary << r.split << ',' << r.policy << ',' << r.id() << ','
             << group(r.source, r.sequence) << ',' << r.imu_hash << ','
             << stats.hash << ',' << stats.grid << ',' << stats.expected << ','
@@ -296,6 +311,7 @@ void run(io::Args args) {
   if (!n) throw std::runtime_error("empty index");
   summary.close();
   detail.close();
+  quality.close();
   fs::rename(out / "summary.csv.tmp", out / "summary.csv");
   std::cout << "evo " << evoVersion() << ": " << n << " sequences, " << count
             << "/" << expected << " 10s windows -> " << out << '\n';
@@ -312,7 +328,8 @@ int main(int argc, char** argv) {
     hsio::evaluation::run(hsio::io::Args(argc, argv));
   } catch (const std::exception& e) {
     std::cerr << "score: " << e.what()
-              << "\nusage: hsio_score --replay DIR --out DIR [--root DIR]\n";
+              << "\nusage: hsio_score --replay DIR --out DIR [--root DIR] "
+                 "[--reference checked|strict]\n";
     return 1;
   }
 }
