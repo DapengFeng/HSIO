@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2026-12-31 · HL-0011 · 拒绝仅靠多轴散布缩短速度记忆
+
+- [记录](docs/hl/HL-0011.md) · [进度 #34](https://github.com/DapengFeng/HSIO/issues/34)。v2 缓解闭合往复 [#33](https://github.com/DapengFeng/HSIO/issues/33)，M 64.206 → 31.695 m。但 Hilti 退化、振动下丢失速度 [#35](https://github.com/DapengFeng/HSIO/issues/35)，制动后倒行 [#36](https://github.com/DapengFeng/HSIO/issues/36)。保留 v1，继续跟踪 [#6](https://github.com/DapengFeng/HSIO/issues/6)、[#25](https://github.com/DapengFeng/HSIO/issues/25) 和 [#30](https://github.com/DapengFeng/HSIO/issues/30)。
+
 ## 2026-12-31 · HL-0010 · 拒绝全局使用短期比力模长
 
 - [记录](docs/hl/HL-0010.md) · [进度 #31](https://github.com/DapengFeng/HSIO/issues/31)。m1 使 [#30](https://github.com/DapengFeng/HSIO/issues/30) 两个倾角反例恢复，M 从 64.206 降至 59.011 m。但 5 个来源平移超限 [#32](https://github.com/DapengFeng/HSIO/issues/32)，新增两组不及 B0 [#6](https://github.com/DapengFeng/HSIO/issues/6)，另有旋转 [#18](https://github.com/DapengFeng/HSIO/issues/18) 和长滑行 [#25](https://github.com/DapengFeng/HSIO/issues/25) 风险。继续使用 v1。
