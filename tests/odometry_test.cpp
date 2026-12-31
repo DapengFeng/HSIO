@@ -63,10 +63,73 @@ void motion() {
   check(odom.state().pose.position.x() > 11.9, "coasting displacement");
 }
 
-void timestampRules() {
+void forceReference() {
+  for (const double g : {0., kGravity}) {
+    Odometry candidate(Policy::ForceReference);
+    Odometry control(Policy::Strapdown);
+    for (int i = 0; i <= 12000; ++i) {
+      const Sample x{i * kStep, Vector::Zero(), g * Vector::UnitZ()};
+      candidate.push(x);
+      control.push(x);
+    }
+    const auto& state = candidate.state();
+    check(state.pose.position.norm() < 1e-6, "constant force drift");
+    check(state.uncertain_start == (g == 0.), "low force not reported");
+    check(std::abs(state.force_reference.z() - g) < 1e-12, "wrong reference");
+    if (g == 0.) {
+      check(control.state().pose.position.z() < -17000, "B1 counterexample");
+      check(state.correction.z() > 0.04, "missing correction");
+    }
+    for (int i = 1; i <= 600; ++i) {
+      Sample x{(12000 + i) * kStep, Vector::Zero(), g * Vector::UnitZ()};
+      if (i <= 200) x.force.x() = 2;
+      candidate.push(x);
+      if (i == 200) {
+        check(state.velocity.x() > 1.6 && state.velocity.x() < 2.,
+              "lost acceleration response");
+      }
+    }
+    check(state.velocity.x() > 1.5, "zeroed coasting");
+  }
+}
+
+void mountingAndRecovery() {
+  const Rotation mount = hsio::increment(Vector(0.5, -0.8, 1.3));
+  Odometry a(Policy::ForceReference);
+  Odometry b(Policy::ForceReference);
+  Rotation gauge = Rotation::Identity();
+  for (int i = 0; i <= 1600; ++i) {
+    Sample x = still(i * kStep);
+    if (i > 200) {
+      x.force = Vector(std::sin(i * 0.1), 2., i < 350 ? 0. : kGravity);
+      x.gyro = Vector(-1., 0.4, 3.);
+    }
+    const auto result = a.push(x);
+    b.push({x.time, mount * x.gyro, mount * x.force});
+    const auto& u = a.state();
+    const auto& v = b.state();
+    if (result == Event::Ready) {
+      gauge = v.pose.orientation * mount * u.pose.orientation.conjugate();
+    }
+    if (u.ready) {
+      check((gauge * u.pose.position - v.pose.position).norm() < 1e-8,
+            "mounting affected position");
+      check((gauge * u.velocity - v.velocity).norm() < 1e-8,
+            "mounting affected velocity");
+    }
+  }
+  check(a.push(still(a.state().time + hsio::kGap + 1)) == Event::Gap,
+        "force gap ignored");
+  for (int i = 0; i < 600; ++i) a.push(still(a.state().time + kStep));
+  check(a.state().ready && a.state().pose.position.norm() < 1e-10 &&
+            a.state().correction.norm() < 1e-10,
+        "pre-gap memory leaked");
+}
+
+void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
-  Odometry a(Policy::Strapdown);
-  Odometry b(Policy::Strapdown);
+  Odometry a(policy);
+  Odometry b(policy);
   for (int i = 0; i < 500; ++i) {
     Sample sample = still(i * kStep);
     sample.gyro.z() = 0.5;
@@ -104,7 +167,10 @@ int main() {
   try {
     initialization();
     motion();
-    timestampRules();
+    forceReference();
+    mountingAndRecovery();
+    timestampRules(Policy::Strapdown);
+    timestampRules(Policy::ForceReference);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;

@@ -54,10 +54,8 @@ struct Result {
   std::exception_ptr error;
 };
 
-std::string replay(const Job& job,
-                   const fs::path& out,
-                   Policy policy,
-                   bool full) {
+std::string replay(
+    const Job& job, const fs::path& out, Policy policy, bool full, bool trace) {
   const auto start = Clock::now();
   const auto prefix = (out / job.source / job.name).string();
   auto in = input(job.path);
@@ -67,6 +65,12 @@ std::string replay(const Job& job,
   events << "row,time_ns,segment,event,uncertain_start\n";
   std::optional<std::ofstream> native;
   if (full) native.emplace(output(prefix + ".native.tum"));
+  std::optional<std::ofstream> diagnostics;
+  if (trace) {
+    diagnostics.emplace(output(prefix + ".trace.csv"));
+    *diagnostics << "row,time_ns,segment,vx,vy,vz,ref_x,ref_y,ref_z,"
+                    "dv_x,dv_y,dv_z,uncertain_start\n";
+  }
 
   std::vector<Span> spans;
   std::vector<double> costs;
@@ -119,6 +123,13 @@ std::string replay(const Job& job,
         std::abs(s.pose.orientation.norm() - 1.) > 1e-9)
       throw std::runtime_error("non-finite or non-unit odometry");
     if (native) writePose(&*native, s.time, s.pose);
+    if (diagnostics) {
+      *diagnostics << rows << ',' << s.time << ',' << s.segment;
+      for (const auto* vector :
+           {&s.velocity, &s.force_reference, &s.correction})
+        for (int j = 0; j < 3; ++j) *diagnostics << ',' << (*vector)[j];
+      *diagnostics << ',' << s.uncertain_start << '\n';
+    }
     // Only the evaluator's display grid is interpolated. The state above is
     // strictly causal and never receives this value.
     while (tick <= s.time) {
@@ -141,6 +152,7 @@ std::string replay(const Job& job,
   grid.close();
   events.close();
   if (native) native->close();
+  if (diagnostics) diagnostics->close();
   std::ostringstream row;
   row << job.source << ',' << job.name << ',' << digest(job.path) << ','
       << digest(prefix + ".tum") << ',' << digest(prefix + ".spans") << ','
@@ -162,14 +174,16 @@ void run(Args args) {
   const auto name = args.take("sequence");
   const auto mode = args.take("policy", "b1");
   const auto native = args.take("native", "no");
+  const auto trace = args.take("trace", "no");
   const int threads = std::stoi(args.take("jobs", "4"));
   args.finish();
   if (threads < 1 || threads > 64) throw std::runtime_error("invalid jobs");
   if (native != "yes" && native != "no")
     throw std::runtime_error("expected --native yes or no");
-  if (mode != "b0" && mode != "b1")
-    throw std::runtime_error("expected --policy b0 or b1");
-  const Policy policy = mode == "b0" ? Policy::Hold : Policy::Strapdown;
+  if (trace != "yes" && trace != "no")
+    throw std::runtime_error("expected --trace yes or no");
+  const auto policy = parsePolicy(mode);
+  if (!policy) throw std::runtime_error("expected --policy b0, b1 or f2");
   const auto jobs = discover(root / splitName, source, name);
   std::vector<Result> results(jobs.size());
   std::atomic<size_t> next{0};
@@ -180,7 +194,8 @@ void run(Args args) {
         const size_t idx = next.fetch_add(1);
         if (idx >= jobs.size()) break;
         try {
-          results[idx].row = replay(jobs[idx], out, policy, native == "yes");
+          results[idx].row =
+              replay(jobs[idx], out, *policy, native == "yes", trace == "yes");
         } catch (...) {
           results[idx].error = std::current_exception();
         }
@@ -209,9 +224,9 @@ int main(int argc, char** argv) {
     hsio::io::run(hsio::io::Args(argc, argv));
   } catch (const std::exception& e) {
     std::cerr << "replay: " << e.what() << '\n'
-              << "usage: hsio_replay --out DIR [--policy b0|b1] [--jobs N] "
+              << "usage: hsio_replay --out DIR [--policy b0|b1|f2] [--jobs N] "
                  "[--root DIR] [--split train] [--source NAME] "
-                 "[--sequence STEM] [--native yes|no]\n";
+                 "[--sequence STEM] [--native yes|no] [--trace yes|no]\n";
     return 1;
   }
 }
