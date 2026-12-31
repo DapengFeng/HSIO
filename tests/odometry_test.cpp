@@ -63,9 +63,9 @@ void motion() {
   check(odom.state().pose.position.x() > 11.9, "coasting displacement");
 }
 
-void forceReference() {
+void forceReference(Policy policy) {
   for (const double g : {0., kGravity}) {
-    Odometry candidate(Policy::ForceReference);
+    Odometry candidate(policy);
     Odometry control(Policy::Strapdown);
     for (int i = 0; i <= 12000; ++i) {
       const Sample x{i * kStep, Vector::Zero(), g * Vector::UnitZ()};
@@ -93,10 +93,10 @@ void forceReference() {
   }
 }
 
-void mountingAndRecovery() {
+void mountingAndRecovery(Policy policy) {
   const Rotation mount = hsio::increment(Vector(0.5, -0.8, 1.3));
-  Odometry a(Policy::ForceReference);
-  Odometry b(Policy::ForceReference);
+  Odometry a(policy);
+  Odometry b(policy);
   Rotation gauge = Rotation::Identity();
   for (int i = 0; i <= 1600; ++i) {
     Sample x = still(i * kStep);
@@ -124,6 +124,36 @@ void mountingAndRecovery() {
   check(a.state().ready && a.state().pose.position.norm() < 1e-10 &&
             a.state().correction.norm() < 1e-10,
         "pre-gap memory leaked");
+}
+
+void tiltResponse(Policy policy) {
+  Odometry bias(policy), roll(policy), yaw(policy);
+  const Vector rate = 0.02 * Vector::UnitX();
+  for (int i = 0; i <= 12000; ++i) {
+    Sample x = still(i * kStep);
+    x.gyro = rate;
+    bias.push(x);
+    x.force = hsio::increment(-rate * (i * 0.005)) * x.force;
+    roll.push(x);
+    yaw.push({i * kStep, 0.02 * Vector::UnitZ(), kGravity * Vector::UnitZ()});
+    const auto& s = bias.state();
+    check(s.tilt_applied <= s.tilt_requested && s.tilt_applied <= 0.0001000001,
+          "exceeded tilt budget");
+  }
+  check(bias.state().pose.position.norm() < 100.,
+        "uncontrolled transverse bias");
+  check(bias.state().pose.orientation.angularDistance(Rotation::Identity()) <
+            std::acos(-1.) / 180.,
+        "tilt exceeded 1 deg");
+  check(roll.state().pose.position.norm() <= 48.079,
+        "real tilt translation regression");
+  check(roll.state().pose.orientation.angularDistance(
+            hsio::increment(rate * 60)) < 0.02,
+        "real tilt suppressed");
+  check(yaw.state().pose.position.norm() < 1e-6 &&
+            yaw.state().pose.orientation.angularDistance(
+                hsio::increment(1.18 * Vector::UnitZ())) < 1e-10,
+        "unobservable yaw changed");
 }
 
 void timestampRules(Policy policy) {
@@ -167,10 +197,13 @@ int main() {
   try {
     initialization();
     motion();
-    forceReference();
-    mountingAndRecovery();
+    for (auto policy : {Policy::ForceReference, Policy::BoundedTilt}) {
+      forceReference(policy);
+      mountingAndRecovery(policy);
+      timestampRules(policy);
+    }
+    tiltResponse(Policy::BoundedTilt);
     timestampRules(Policy::Strapdown);
-    timestampRules(Policy::ForceReference);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;
