@@ -235,7 +235,8 @@ void closedPath(Policy policy) {
       }
       odom.push(x);
       const auto& state = odom.state();
-      if (i >= 22200 && policy == Policy::StableHistory)
+      if (i >= 22200 &&
+          (policy == Policy::StableHistory || policy == Policy::TransportBias))
         check(state.velocity.norm() < 0.25,
               "renewed motion in last ten seconds of rest");
       if (i == 300) {
@@ -246,7 +247,10 @@ void closedPath(Policy policy) {
         const double bound = bias == 0. ? 1. : (bias == 0.02 ? 55. : 600.);
         check(state.pose.position.norm() < bound,
               "unbounded drift in biased closed motion");
-        if (i == 24200 && policy == Policy::StableHistory && bias == 0.08)
+        if (i == 24200 &&
+            (policy == Policy::StableHistory ||
+             policy == Policy::TransportBias) &&
+            bias == 0.08)
           check(state.pose.position.norm() < 87.05,
                 "gravity recovery increased drift at rest");
       }
@@ -440,6 +444,38 @@ void slowReversal(Policy policy) {
   check(peak > 0.08, "failed to move during slow reversal");
 }
 
+void vibratingTilt(Policy policy) {
+  for (double yaw : {0., 0.2}) {
+    for (double bias : {0., 0.08}) {
+      Odometry odometry(policy);
+      double squares = 0.;
+      int count = 0;
+      for (int i = 0; i <= 24000; ++i) {
+        auto x = still(i * kStep);
+        const double phase = std::acos(-1.) * i / 200.;
+        x.gyro = Vector(bias, 0., yaw);
+        x.force.x() += 0.30 * std::sin(30. * phase);
+        x.force.z() += 0.45 * std::sin(40. * phase);
+        odometry.push(x);
+        if (i < 12000) continue;
+        const Vector up = odometry.state().pose.orientation * Vector::UnitZ();
+        const double tilt = std::atan2(up.head<2>().norm(), up.z());
+        squares += tilt * tilt;
+        ++count;
+      }
+      const auto& pose = odometry.state().pose;
+      check(std::sqrt(squares / count) < 0.1,
+            "excessive tilt under sustained vibration");
+      if (bias == 0.) {
+        const auto target = hsio::increment(119. * yaw * Vector::UnitZ());
+        check(pose.orientation.angularDistance(target) < 1e-8 &&
+                  pose.position.norm() < 0.03,
+              "changed pure yaw or unperturbed vibration control");
+      }
+    }
+  }
+}
+
 void timestampRules(Policy policy) {
   constexpr Time epoch = 1700000000 * kSecond;
   Odometry a(policy);
@@ -481,10 +517,11 @@ int main() {
   try {
     initialization();
     motion();
-    for (auto policy : {Policy::ForceReference, Policy::BoundedTilt,
-                        Policy::RecoverTilt, Policy::VelocityHistory,
-                        Policy::DirectionalMemory, Policy::ImpulseMemory,
-                        Policy::CoordinatedTurn, Policy::StableHistory}) {
+    for (auto policy :
+         {Policy::ForceReference, Policy::BoundedTilt, Policy::RecoverTilt,
+          Policy::VelocityHistory, Policy::DirectionalMemory,
+          Policy::ImpulseMemory, Policy::CoordinatedTurn, Policy::StableHistory,
+          Policy::TransportBias}) {
       forceReference(policy);
       mountingAndRecovery(policy);
       timestampRules(policy);
@@ -496,19 +533,21 @@ int main() {
     disturbedStart(Policy::RecoverTilt);
     for (auto policy : {Policy::VelocityHistory, Policy::DirectionalMemory,
                         Policy::ImpulseMemory, Policy::CoordinatedTurn,
-                        Policy::StableHistory}) {
+                        Policy::StableHistory, Policy::TransportBias}) {
       tiltResponse(policy);
       acceleratingTurn(policy);
       disturbedStart(policy);
       verticalTransient(policy);
     }
     for (auto policy : {Policy::DirectionalMemory, Policy::ImpulseMemory,
-                        Policy::CoordinatedTurn, Policy::StableHistory}) {
+                        Policy::CoordinatedTurn, Policy::StableHistory,
+                        Policy::TransportBias}) {
       closedPath(policy);
       vibratingLaunch(policy);
     }
     coastingAndBraking(Policy::ImpulseMemory);
-    for (auto policy : {Policy::CoordinatedTurn, Policy::StableHistory}) {
+    for (auto policy : {Policy::CoordinatedTurn, Policy::StableHistory,
+                        Policy::TransportBias}) {
       coastingAndBraking(policy);
       coordinatedTurn(policy);
       curveExit(policy);
@@ -516,6 +555,9 @@ int main() {
     }
     missingTurn(Policy::StableHistory);
     slowReversal(Policy::StableHistory);
+    missingTurn(Policy::TransportBias);
+    slowReversal(Policy::TransportBias);
+    vibratingTilt(Policy::TransportBias);
     timestampRules(Policy::Strapdown);
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

@@ -7,6 +7,7 @@
 #include <optional>
 #include <string_view>
 
+#include "hsio/bias.hpp"
 #include "hsio/impulse.hpp"
 #include "hsio/turn.hpp"
 
@@ -40,7 +41,8 @@ enum class Policy {
   DirectionalMemory,
   ImpulseMemory,
   CoordinatedTurn,
-  StableHistory
+  StableHistory,
+  TransportBias
 };
 
 struct PolicyChoice {
@@ -58,7 +60,8 @@ inline constexpr PolicyChoice kPolicyChoices[]{
     {"v3", Policy::DirectionalMemory},
     {"p1",     Policy::ImpulseMemory},
     kDefaultPolicy,
-    {"d2",     Policy::StableHistory}
+    {"d2",     Policy::StableHistory},
+    {"g1",     Policy::TransportBias}
 };
 
 std::optional<Policy> parsePolicy(std::string_view name);
@@ -67,6 +70,7 @@ enum class Event { Invalid, Late, Gap, Warming, Ready, Updated };
 struct State {
   Pose pose;
   detail::TurnEvidence turn;
+  Vector gyro_bias = Vector::Zero();  // applied, rad/s, sensor axes
   bool impulse_active = false;
   const char* impulse_event = "";         // static event names only
   Vector unconstrained = Vector::Zero();  // velocity before attenuation
@@ -103,6 +107,7 @@ class Odometry {
   Policy policy_;
   detail::Impulse impulse_;
   detail::Turn turn_;
+  detail::TransverseBias bias_;
   Vector prior_velocity_ = Vector::Zero();
   State state_;
   Sample previous_;

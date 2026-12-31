@@ -10,8 +10,12 @@ namespace {
 
 constexpr double kReferenceTime = 10.;  // seconds
 
+bool stableHistory(Policy policy) {
+  return policy == Policy::StableHistory || policy == Policy::TransportBias;
+}
+
 bool usesTurn(Policy policy) {
-  return policy == Policy::CoordinatedTurn || policy == Policy::StableHistory;
+  return policy == Policy::CoordinatedTurn || stableHistory(policy);
 }
 
 // Tilt is only partially observable. A varying specific force alone cannot
@@ -85,6 +89,7 @@ Event Odometry::push(const Sample& sample) {
     scatter_.setZero();
     fast_force_.setZero();
     turn_ = detail::Turn{};
+    bias_ = detail::TransverseBias{};
     prior_velocity_.setZero();
     force_scatter_ = 0;
   }
@@ -130,7 +135,7 @@ void Odometry::attenuate(double gain, const Vector& dv) {
   persistent_ += gain * (recent_ - persistent_);
   const double power = std::max(1e-18, u.squaredNorm());
   double ratio = std::max(0., u.dot(persistent_)) / power;
-  if (policy_ == Policy::StableHistory) {
+  if (stableHistory(policy_)) {
     // Large historical drift need not point along the current residual.
     // Retain directional sensitivity for a small, genuine reversal.
     constexpr double allowance = 0.01 * kGravity * kReferenceTime;
@@ -193,13 +198,18 @@ void Odometry::propagate(const Sample& sample) {
   const double dt = static_cast<double>(sample.time - previous_.time) / kSecond;
   const Vector angle = 0.5 * dt * (previous_.gyro + sample.gyro);
   auto& pose = state_.pose;
-  const Rotation half = increment(angle * 0.5);
+  Vector step_angle = angle;
+  if (policy_ == Policy::TransportBias) {
+    state_.gyro_bias = bias_.update(previous_.force, sample.force, angle, dt);
+    step_angle -= dt * state_.gyro_bias;
+  }
+  const Rotation half = increment(step_angle * 0.5);
   const Rotation mid = pose.orientation * half;
   const Vector specific = 0.5 * (previous_.force + sample.force);
   Vector force = mid * specific;
   const Vector acceleration = force - kGravity * Vector::UnitZ();
   pose.orientation = (mid * half).normalized();
-  const bool quiet = policy_ == Policy::StableHistory;
+  const bool quiet = stableHistory(policy_);
   const bool turn = usesTurn(policy_);
   const bool impulse = turn || policy_ == Policy::ImpulseMemory;
   const bool mix = impulse || policy_ == Policy::DirectionalMemory;
