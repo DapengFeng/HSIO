@@ -1,0 +1,8 @@
+case,source,sequence,n10,g3_m,r3_m,g3_deg,r3_deg,flag
+HL-0031-F035,UZH_FPV,indoor_45_14_davis_with_gt,27,11.6943,12.6241,16.3371,16.3371,T
+HL-0031-F036,UZH_FPV,indoor_45_9_davis_with_gt,11,9.76026,10.8174,12.3252,12.3252,T
+HL-0031-F037,UZH_FPV,indoor_forward_3_davis_with_gt,39,10.4815,11.496,16.8839,16.8839,T
+HL-0031-F038,UZH_FPV,indoor_forward_6_davis_with_gt,20,13.4118,14.6385,13.4618,13.4618,T
+HL-0031-F039,UZH_FPV,indoor_forward_7_davis_with_gt,57,7.37672,8.36914,8.01999,8.01999,T
+HL-0031-F040,UZH_FPV,outdoor_forward_3_davis_with_gt,75,18.0823,19.3875,20.3854,20.3854,T
+HL-0031-F041,UZH_FPV,outdoor_forward_5_davis_with_gt,8,47.9036,51.3325,23.07,23.07,T

@@ -1,0 +1,84 @@
+[workspace]
+name = "hsio"
+version = "0.1.0"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+eigen = "3.4.*"
+cmake = ">=3.28,<4"
+ninja = ">=1.11"
+cxx-compiler = "*"
+
+[feature.eval.dependencies]
+# 1.39.0's conda-forge entry points reference a removed module (issue #2).
+evo = "==1.34.2"
+python = "3.12.*"
+pybind11 = ">=2.12"
+openssl = ">=3"
+pkg-config = "*"
+cppcheck = "*"
+cpplint = "*"
+clang-format = "20.*"
+
+[feature.eval.activation.env]
+OPENBLAS_NUM_THREADS = "1"
+MKL_NUM_THREADS = "1"
+
+[feature.eval.tasks]
+configure = "cmake -S . -B build/core -G Ninja -DCMAKE_BUILD_TYPE=Release"
+build = { cmd = "cmake --build build/core --parallel 6", depends-on = ["configure"] }
+test = { cmd = "ctest --test-dir build/core --output-on-failure", depends-on = ["build"] }
+replay = "build/core/hsio_replay"
+score = "build/core/hsio_score"
+compare = "build/core/hsio_compare"
+
+[feature.ros1]
+channels = ["https://prefix.dev/robostack-noetic"]
+
+[feature.ros1.dependencies]
+ros-noetic-catkin = "*"
+ros-noetic-roscpp = "*"
+ros-noetic-sensor-msgs = "*"
+ros-noetic-nav-msgs = "*"
+ros-noetic-diagnostic-msgs = "*"
+ros-noetic-std-srvs = "*"
+ros-noetic-roslaunch = "*"
+ros-noetic-rosout = "*"
+ros-noetic-rosbash = "*"
+pkg-config = "*"
+
+[feature.ros1.tasks]
+configure = "cmake -S ros/ros1 -B build/ros1 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PIXI_PROJECT_ROOT/install/ros1"
+build = { cmd = "cmake --build build/ros1 --parallel 4", depends-on = ["configure"] }
+test = { cmd = "ctest --test-dir build/ros1 --output-on-failure", depends-on = ["build"] }
+install = { cmd = "cmake --install build/ros1", depends-on = ["build"] }
+node = "build/ros1/devel/lib/hsio_ros1/hsio_node"
+master = "roscore"
+
+[feature.ros2]
+channels = ["https://prefix.dev/robostack-jazzy"]
+
+[feature.ros2.dependencies]
+ros-jazzy-ament-cmake = "*"
+ros-jazzy-rclcpp = "*"
+ros-jazzy-sensor-msgs = "*"
+ros-jazzy-nav-msgs = "*"
+ros-jazzy-diagnostic-msgs = "*"
+ros-jazzy-std-srvs = "*"
+ros-jazzy-rmw-cyclonedds-cpp = "*"
+ros-jazzy-ros2run = "*"
+pkg-config = "*"
+
+[feature.ros2.tasks]
+configure = "cmake -S ros/ros2 -B build/ros2 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PIXI_PROJECT_ROOT/install/ros2"
+build = { cmd = "cmake --build build/ros2 --parallel 4", depends-on = ["configure"] }
+test = { cmd = "ctest --test-dir build/ros2 --output-on-failure", depends-on = ["build"] }
+install = { cmd = "cmake --install build/ros2", depends-on = ["build"] }
+node = "build/ros2/hsio_node"
+
+[environments]
+default = { features = ["eval"], solve-group = "core" }
+core = { features = ["eval"], solve-group = "core" }
+ros1 = { features = ["ros1"] }
+ros2 = { features = ["ros2"] }

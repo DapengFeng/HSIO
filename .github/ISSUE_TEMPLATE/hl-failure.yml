@@ -1,0 +1,61 @@
+name: HL failure case
+description: 登记一轮 HL 中的失败、最小复现、对照与关闭条件
+title: "[HL] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先搜索所有状态的 Issue。同一机制复发时，更新或重开原 Issue，逐例追加 case ID。
+        只提交脱敏证据。不要上传原始 IMU、真值、私有路径或盲测明细。
+        使用命令行提交时也要包含以下字段。流程见 [HL 工作流](https://github.com/DapengFeng/HSIO/blob/main/docs/HL_WORKFLOW.md)。
+  - type: input
+    id: identity
+    attributes:
+      label: 发现轮次与失败编号
+      description: 填写 HL-NNNN、该轮的 FNNN 编号和受影响的 Git 提交。多例逐一列出。
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 受影响的环节
+      options:
+        - 输入契约或时间
+        - 初始化、姿态或偏置
+        - 运动判断、约束或位移
+        - 退化与恢复
+        - 评测、数据隔离或泛化
+        - 性能、构建或 ROS 一致性
+        - 其他或待定位
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 预期、实际与影响范围
+      description: 写明被违反的不变量或预先登记的指标、数值和单位，给出受影响数与总数、严重性、首次出现版本和复现次数。区分观测事实与推测。
+    validations:
+      required: true
+  - type: textarea
+    id: replay
+    attributes:
+      label: 最小复现与环境
+      description: |
+        写明协议版本、分组、输入摘要、相对区间、预热、Pixi 环境与锁文件摘要、配置、种子和复现命令。
+        无法复现时给出已尝试步骤。留出集只给允许公开的汇总和替代复现计划。
+    validations:
+      required: true
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: 待验证机制与反例
+      description: 写出一个可被证伪的原因、验证它的对照，以及最容易受损的旧能力。原因未知时写下一项排查动作。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 回归与关闭条件
+      description: 指定最小回放、正反例、目标指标及容差、跨来源检查和必要的 ROS 检查。修复后在评论回填实际结果、轮次、提交和变更日志。
+    validations:
+      required: true
