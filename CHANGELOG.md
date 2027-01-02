@@ -2,6 +2,10 @@
 
 新轮次排在前面。每轮写日期、决定、变更、对照结果或未测原因、关联 GitHub Issue 和轮次记录。被拒绝的改动也留痕。完整流程见 [HL 工作流](docs/HL_WORKFLOW.md)。
 
+## 2027-01-02 · HL-0036 · 出弯后将直线加减速计入历史测速
+
+- [记录](docs/hl/HL-0036.md) · [进度 #82](https://github.com/DapengFeng/HSIO/issues/82)。按专项保留 c8。M 15.931 m，FordAV 全部 29 条和 KITTI 整体改善。两个 KITTI 单条风险见 [#80](https://github.com/DapengFeng/HSIO/issues/80)。恢复原提交和基线证据，见 [#83](https://github.com/DapengFeng/HSIO/issues/83)。
+
 ## 2026-12-31 · HL-0035 · 出弯后暂停测速刷新损害方向恢复
 
 - [记录](docs/hl/HL-0035.md) · [进度 #81](https://github.com/DapengFeng/HSIO/issues/81)。拒绝 c7。12 条合成输入通过，但 KITTI +11.39%，M 19.021 m，保留 c6。详见 [#80](https://github.com/DapengFeng/HSIO/issues/80)。
